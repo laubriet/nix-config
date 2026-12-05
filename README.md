@@ -7,9 +7,11 @@ Configuration NixOS pour mon Dell Latitude 5530 (i7-1265U, Intel Iris Xe), burea
 ```
 flake.nix                                  Point d'entrée : dépendances (inputs) + machine "latitude" (outputs)
 flake.lock                                 Versions exactes figées des inputs (généré, à committer)
-hosts/latitude/configuration.nix           Config système : boot, réseau, Plasma, son, utilisateur, docker...
-hosts/latitude/hardware-configuration.nix  Disques/partitions — PLACEHOLDER, généré à l'installation
-home/laubriet.nix                          Config utilisateur (home-manager) : paquets, git, shell fish
+hosts/latitude/configuration.nix           Config système : Secure Boot, réseau, Plasma, thème, son, utilisateur, podman...
+hosts/latitude/disko.nix                   Partitionnement : ESP + LUKS2 + btrfs (sous-volumes, swap/hibernation)
+hosts/latitude/hardware-configuration.nix  Modules noyau/matériel — PLACEHOLDER, généré à l'installation (--no-filesystems)
+home/laubriet.nix                          Config utilisateur (home-manager) : paquets, git, fish, Ghostty, réglages KDE
+AGENTS.md                                  Contexte, décisions et pièges pour les agents IA (Claude Code...)
 ```
 
 ## Concepts clés NixOS
@@ -26,14 +28,14 @@ home/laubriet.nix                          Config utilisateur (home-manager) : p
 ## Commandes du quotidien
 
 ```bash
-# Appliquer la config (abréviation fish : rebuild)
-sudo nixos-rebuild switch --flake ~/Repos/nix-config#latitude
+# Appliquer la config (abréviation fish : rebuild) — affiche le diff des paquets avant
+nh os switch
 
 # Tester sans rendre permanent (perdu au reboot)
-sudo nixos-rebuild test --flake ~/Repos/nix-config#latitude
+nh os test
 
-# Mettre à jour les versions (flake.lock), puis rebuild (abréviation fish : update)
-nix flake update --flake ~/Repos/nix-config
+# Mettre à jour les versions (flake.lock) puis appliquer (abréviation fish : update)
+nh os switch --update
 
 # Revenir à la génération précédente
 sudo nixos-rebuild switch --rollback
@@ -41,8 +43,11 @@ sudo nixos-rebuild switch --rollback
 # Lister les générations
 nixos-rebuild list-generations
 
-# Essayer un paquet sans l'installer
-nix shell nixpkgs#cowsay
+# Lancer un programme sans l'installer (comma)
+, cowsay hello
+
+# Quel paquet fournit ce fichier ?
+nix-locate bin/ffmpeg
 
 # Chercher un paquet
 nix search nixpkgs ripgrep     # ou https://search.nixos.org
@@ -50,23 +55,117 @@ nix search nixpkgs ripgrep     # ou https://search.nixos.org
 
 Les nouveaux fichiers doivent être `git add` avant un rebuild (un flake ne voit que les fichiers suivis par git).
 
+Réglages KDE : `programs.plasma.overrideConfig = true` -> tout réglage fait dans Paramètres système
+est effacé au rebuild suivant. Le déclarer dans `home/laubriet.nix` (`nix run github:nix-community/plasma-manager`
+affiche la config KDE actuelle en Nix pour retrouver les noms).
+
 ## Installation (plus tard)
 
-1. Sauvegarder `~` (ssh, gnupg, kube, Repos, Documents...).
-2. Booter l'ISO graphique NixOS 26.11, installer avec chiffrement LUKS, choisir Plasma.
-3. Après le premier boot :
+Disque : LUKS2 déverrouillé automatiquement par le TPM2 (si Secure Boot est intact), sinon par
+l'une des deux YubiKey (toucher la clé), sinon par mot de passe.
+
+### 1. Avant
+
+- Sauvegarder `~` (ssh, gnupg, kube, Repos, Documents...).
+- BIOS Dell (F2) : définir un **mot de passe administrateur BIOS** (sinon n'importe qui peut
+  désactiver Secure Boot ou changer les clés). Désactiver Secure Boot le temps de l'installation.
+
+### 2. Installer
+
+Le disque est **entièrement effacé** puis partitionné par disko selon `hosts/latitude/disko.nix` :
+ESP 1 Go + LUKS2 (`cryptroot`) contenant un btrfs (sous-volumes `/`, `/home`, `/nix`, `/swap` avec
+un fichier swap de 40 Go pour l'hibernation). Pas besoin de l'installeur graphique.
+
+1. Booter l'ISO NixOS 26.11 (minimale ou graphique), se connecter au réseau
+   (`nmtui` sur l'ISO minimale), puis :
    ```bash
+   sudo -i
    nix-shell -p git gh
-   git clone https://github.com/laubriet/nix-config ~/Repos/nix-config
-   cp /etc/nixos/hardware-configuration.nix ~/Repos/nix-config/hosts/latitude/
-   cd ~/Repos/nix-config && git add -A
-   sudo nixos-rebuild switch --flake .#latitude
+   git clone https://github.com/laubriet/nix-config /tmp/nix-config
+   # (repo privé : `gh auth login` puis `gh repo clone laubriet/nix-config /tmp/nix-config`)
    ```
-4. Ajouter Flathub pour Zen Browser :
+2. Partitionner, chiffrer, formater et monter dans `/mnt`. **Efface tout le disque.**
+   disko demande le mot de passe LUKS (celui de secours, à retenir) :
+   ```bash
+   nix --extra-experimental-features 'nix-command flakes' \
+     run github:nix-community/disko/v1.13.0 -- \
+     --mode destroy,format,mount --flake /tmp/nix-config#latitude
+   ```
+3. Générer la config matérielle **sans** les systèmes de fichiers (disko les fournit) :
+   ```bash
+   nixos-generate-config --no-filesystems --root /mnt
+   cp /mnt/etc/nixos/hardware-configuration.nix /tmp/nix-config/hosts/latitude/
+   git -C /tmp/nix-config add -A
+   ```
+4. Installer, définir le mot de passe utilisateur, copier le repo :
+   ```bash
+   nixos-install --flake /tmp/nix-config#latitude --no-root-passwd
+   nixos-enter --root /mnt -c 'passwd laubriet'
+   mkdir -p /mnt/home/laubriet/Repos
+   cp -r /tmp/nix-config /mnt/home/laubriet/Repos/nix-config
+   nixos-enter --root /mnt -c 'chown -R laubriet:users /home/laubriet/Repos'
+   reboot
+   ```
+5. Au premier boot (mot de passe LUKS demandé) : committer et pousser le nouveau
+   `hardware-configuration.nix`, puis ajouter Flathub pour Zen Browser :
    `flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`
+
+### 3. Secure Boot (lanzaboote)
+
+Les clés sont créées automatiquement dans `/var/lib/sbctl` au boot suivant.
+
+1. Redémarrer, puis `nh os switch` (signe le noyau/initrd avec les clés maintenant présentes).
+   `sudo sbctl verify` : tout doit être signé (sauf les fichiers `kernel-*`, c'est normal).
+2. BIOS (F2) -> Secure Boot -> activer Secure Boot -> Expert Key Management : activer le mode
+   personnalisé et **supprimer seulement la clé PK** (passe le firmware en *Setup Mode*).
+   Ne pas tout effacer (on perdrait la liste de révocation dbx). Les libellés varient selon la version du BIOS.
+3. De retour sous NixOS :
+   ```bash
+   sudo sbctl enroll-keys --microsoft   # nos clés + celles de Microsoft (firmware, cartes)
+   ```
+4. Redémarrer. `bootctl status` doit afficher `Secure Boot: enabled (user)`.
+
+### 4. Déverrouillage TPM2 + YubiKey
+
+Le mot de passe saisi à l'installation reste valide (secours). La partition LUKS a un label fixe
+(défini par disko) : `/dev/disk/by-partlabel/disk-main-luks`.
+
+```bash
+# Chaque YubiKey, une à la fois (brancher, lancer, toucher la clé quand elle clignote)
+sudo systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin=no /dev/disk/by-partlabel/disk-main-luks
+
+# TPM2, lié à l'état Secure Boot (PCR 7) : seul NOTRE NixOS signé peut déverrouiller
+sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/disk-main-luks
+
+# Optionnel : clé de récupération générée (à noter hors de l'ordinateur)
+sudo systemd-cryptenroll --recovery-key /dev/disk/by-partlabel/disk-main-luks
+
+# Vérifier : password, fido2 x2, tpm2 (+ recovery)
+sudo systemd-cryptenroll /dev/disk/by-partlabel/disk-main-luks
+```
+
+Au boot : TPM OK -> rien à faire. TPM refuse (Secure Boot désactivé, clés changées, mise à jour
+BIOS/dbx) -> brancher une YubiKey et la toucher, ou taper le mot de passe. Pour réautoriser le TPM :
+
+```bash
+sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/disk-main-luks
+```
+
+### 5. Disque au quotidien
+
+```bash
+snapper -c home list                       # snapshots de /home (un par heure, rotation 24 h / 7 j / 4 sem.)
+ls /home/.snapshots/<n>/snapshot/          # récupérer un fichier : le copier depuis là
+sudo btrfs filesystem usage /              # place réelle (df est approximatif avec btrfs)
+sudo compsize -x /                         # gain de la compression zstd (nix-shell -p compsize)
+systemctl hibernate                        # hibernation (aussi dans le menu Plasma)
+```
+
+Mises à jour BIOS par `fwupd` : avec nos propres clés Secure Boot, elles peuvent échouer. Désactiver
+Secure Boot le temps de la mise à jour, ou flasher depuis le BIOS (F12 -> BIOS Flash Update).
 
 ## TODO
 
 - Email git dans `home/laubriet.nix`
 - Disposition clavier (`us` ou `ca`) dans `configuration.nix`
-- Configurer Plasma de façon déclarative (plasma-manager) quand je serai à l'aise
+- Thème : palette Stylix (`stylix.base16Scheme`) et fond d'écran (`stylix.image`) dans `configuration.nix`

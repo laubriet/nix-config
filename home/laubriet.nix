@@ -12,20 +12,17 @@
   # Paquets de l'utilisateur. Chercher un nom : https://search.nixos.org/packages
   home.packages = with pkgs; [
     # --- Applications graphiques ---
-    thunderbird
     spotify
-    postman
+    bruno
     bitwarden-desktop
     slack
     obsidian
-    flameshot
     vscodium
     chromium
     teleport            # tsh + Teleport Connect
 
     # --- CLI de base ---
     htop
-    btop
     ripgrep
     fd
     jq
@@ -34,7 +31,6 @@
     nmap
     traceroute
     whois
-    iperf3
 
     # --- Dev ---
     gh
@@ -45,14 +41,14 @@
     go
     python3
     pipx
-    nodejs
+    podman-compose      # `podman compose` (docker-compose.yml)
 
     # --- Ops / géo ---
     kubectl
     opentofu
-    gdal
-    postgresql          # client psql
-    yubikey-manager
+
+    # --- YubiKey ---
+    yubikey-manager     # ykman (CLI)
   ];
 
   # --- Git -------------------------------------------------------------------
@@ -78,8 +74,8 @@
       g = "git";
       gs = "git status";
       k = "kubectl";
-      rebuild = "sudo nixos-rebuild switch --flake ~/Repos/nix-config#latitude";
-      update = "nix flake update --flake ~/Repos/nix-config";
+      rebuild = "nh os switch";              # nh demande sudo lui-même
+      update = "nh os switch --update";      # nix flake update + rebuild
     };
     shellAliases = {
       ls = "eza --icons";
@@ -94,6 +90,53 @@
   programs.bat.enable = true;       # cat avec coloration
   programs.fzf.enable = true;       # Ctrl-R historique, Ctrl-T fichiers
   programs.zoxide.enable = true;    # `z projet` pour sauter dans un dossier
+  programs.btop.enable = true;      # moniteur système (module HM -> thème Stylix appliqué)
+
+  # nix-index (base pré-calculée, rien à indexer soi-même) :
+  #  - commande introuvable -> fish indique quel paquet la fournit
+  #  - `, cowsay` lance un programme sans l'installer (comma)
+  #  - `nix-locate bin/ffmpeg` : quel paquet contient ce fichier
+  programs.nix-index.enable = true;
+  programs.nix-index-database.comma.enable = true;
+
+  # --- Terminal : Ghostty ----------------------------------------------------
+  # Couleurs et police fournies par Stylix. Doc : https://ghostty.org/docs/config
+  programs.ghostty = {
+    enable = true;
+    enableFishIntegration = true;
+    settings = {
+      window-padding-x = 8;
+      window-padding-y = 8;
+      copy-on-select = "clipboard";
+    };
+  };
+
+  # Stylix côté utilisateur : même raison que dans configuration.nix.
+  stylix.targets.qt.enable = false;
+
+  # --- KDE Plasma : plasma-manager ------------------------------------------------
+  # Doc : https://nix-community.github.io/plasma-manager/options.xhtml
+  # overrideConfig : à chaque rebuild, les fichiers de config KDE (kdeglobals,
+  # kwinrc, raccourcis, clavier, souris...) sont effacés puis réécrits avec
+  # SEULEMENT ce qui est déclaré ici. Un réglage fait dans Paramètres système
+  # est donc perdu au prochain rebuild : le reporter ici. Pour retrouver le nom
+  # d'un réglage fait à la main : `nix run github:nix-community/plasma-manager`
+  # (rc2nix) affiche la config actuelle en Nix.
+  programs.plasma = {
+    enable = true;
+    overrideConfig = true;
+
+    # Ghostty comme terminal par défaut (Dolphin "Ouvrir un terminal", etc.).
+    configFile.kdeglobals.General = {
+      TerminalApplication = "ghostty";
+      TerminalService = "com.mitchellh.ghostty.desktop";
+    };
+
+    shortcuts = {
+      "services/com.mitchellh.ghostty.desktop"._launch = "Ctrl+Alt+T";
+      "services/org.kde.konsole.desktop"._launch = [ ];   # libère Ctrl+Alt+T
+    };
+  };
 
   # direnv + nix-direnv : charge un environnement de dev par projet (.envrc)
   programs.direnv = {
