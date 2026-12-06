@@ -47,9 +47,9 @@
           content = {
             type = "luks";
             name = "cryptroot";                 # -> /dev/mapper/cryptroot
-            extraFormatArgs = [ "--type" "luks2" ];  # LUKS2 requis pour TPM2 / FIDO2
+            extraFormatArgs = [ "--type" "luks2" ];  # LUKS2 requis pour TPM2
             # Pas de passwordFile : disko demande le mot de passe au formatage.
-            # TPM2 et YubiKey sont ajoutés après l'installation (README).
+            # Le TPM2 est ajouté après l'installation (README).
             settings.allowDiscards = true;      # TRIM jusqu'au SSD (fuite mineure : blocs vides visibles)
             content = {
               type = "btrfs";

@@ -20,8 +20,8 @@
 
   # Disque : partitions, LUKS2 et btrfs décrits dans disko.nix.
   # Déverrouillage : aucune option ici. systemd essaie automatiquement chaque
-  # méthode enregistrée dans l'en-tête LUKS : TPM2 (silencieux), puis YubiKey
-  # FIDO2 (toucher la clé), puis mot de passe. Enrôlement : voir README.
+  # méthode enregistrée dans l'en-tête LUKS : TPM2 (silencieux), puis mot de
+  # passe / clé de récupération si le TPM refuse. Enrôlement : voir README.
   boot.kernelPackages = pkgs.linuxPackages_latest; # noyau récent (bon pour Alder Lake)
 
   # Swap compressé en RAM, utilisé en premier (priorité plus haute). Le fichier

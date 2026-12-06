@@ -62,7 +62,7 @@ affiche la config KDE actuelle en Nix pour retrouver les noms).
 ## Installation (plus tard)
 
 Disque : LUKS2 déverrouillé automatiquement par le TPM2 (si Secure Boot est intact), sinon par
-l'une des deux YubiKey (toucher la clé), sinon par mot de passe.
+mot de passe ou clé de récupération.
 
 ### 1. Avant
 
@@ -125,27 +125,25 @@ Les clés sont créées automatiquement dans `/var/lib/sbctl` au boot suivant.
    ```
 4. Redémarrer. `bootctl status` doit afficher `Secure Boot: enabled (user)`.
 
-### 4. Déverrouillage TPM2 + YubiKey
+### 4. Déverrouillage TPM2
 
-Le mot de passe saisi à l'installation reste valide (secours). La partition LUKS a un label fixe
-(défini par disko) : `/dev/disk/by-partlabel/disk-main-luks`.
+Le mot de passe saisi à l'installation reste valide : c'est le secours quand le TPM refuse (à ne
+pas supprimer, sinon une simple mise à jour BIOS rend le disque illisible). La partition LUKS a un
+label fixe (défini par disko) : `/dev/disk/by-partlabel/disk-main-luks`.
 
 ```bash
-# Chaque YubiKey, une à la fois (brancher, lancer, toucher la clé quand elle clignote)
-sudo systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin=no /dev/disk/by-partlabel/disk-main-luks
-
 # TPM2, lié à l'état Secure Boot (PCR 7) : seul NOTRE NixOS signé peut déverrouiller
 sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/disk-main-luks
 
-# Optionnel : clé de récupération générée (à noter hors de l'ordinateur)
+# Clé de récupération générée (à noter HORS de l'ordinateur : gestionnaire de mots de passe, papier)
 sudo systemd-cryptenroll --recovery-key /dev/disk/by-partlabel/disk-main-luks
 
-# Vérifier : password, fido2 x2, tpm2 (+ recovery)
+# Vérifier : password, tpm2, recovery
 sudo systemd-cryptenroll /dev/disk/by-partlabel/disk-main-luks
 ```
 
 Au boot : TPM OK -> rien à faire. TPM refuse (Secure Boot désactivé, clés changées, mise à jour
-BIOS/dbx) -> brancher une YubiKey et la toucher, ou taper le mot de passe. Pour réautoriser le TPM :
+BIOS/dbx) -> taper le mot de passe ou la clé de récupération. Pour réautoriser le TPM :
 
 ```bash
 sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/disk-main-luks

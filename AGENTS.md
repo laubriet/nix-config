@@ -93,9 +93,9 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - **Démarrage** : lanzaboote remplace systemd-boot (`boot.loader.systemd-boot` n'est pas activé).
   `autoGenerateKeys.enable = true` -> clés créées au 1er boot dans `/var/lib/sbctl`, artefacts non
   signés acceptés avant. Clés enrôlées à la main (`sbctl enroll-keys --microsoft`), pas d'auto-enroll.
-- **Chiffrement** : LUKS2. Déverrouillage TPM2 (PCR 7), puis YubiKey FIDO2 (2 clés, enrôlées
-  **sans PIN** : le TPM déverrouille déjà sans interaction, un PIN n'ajouterait presque rien et
-  serait demandé même sans clé branchée), puis mot de passe. Enrôlement manuel par
+- **Chiffrement** : LUKS2. Déverrouillage par **TPM2 seul** (PCR 7, sans PIN) ; pas de YubiKey
+  FIDO2 pour LUKS (choix du propriétaire). Secours : mot de passe saisi à l'installation +
+  clé de récupération (`--recovery-key`), à ne jamais supprimer. Enrôlement manuel par
   `systemd-cryptenroll` (README).
 - **Disque** (disko.nix) : NVMe `/dev/nvme0n1`, GPT, ESP 1 Go (`/boot`, `umask=0077`), LUKS2
   `cryptroot` (`allowDiscards`), btrfs `-L nixos` avec sous-volumes `/root` -> `/`, `/home`,
@@ -135,11 +135,9 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - **disko après l'installation** : modifier `disko.nix` ne reformate rien, seuls les montages
   changent. Un nouveau sous-volume doit aussi être créé à la main (`btrfs subvolume create`).
   Ne jamais lancer disko en mode `destroy`/`format` sur la machine installée.
-- **Déverrouillage LUKS** : aucune option crypttab n'est nécessaire. Sans `tpm2-device=` ni
-  `fido2-device=`, systemd-cryptsetup essaie lui-même tous les jetons de l'en-tête LUKS2 (TPM2,
-  FIDO2), puis demande le mot de passe. Les plugins TPM2 et FIDO2 sont dans l'initrd par défaut
-  (`boot.initrd.systemd.{tpm2,fido2}.enable` = true). Ajouter `fido2-device=auto` ferait passer
-  la YubiKey **avant** le TPM.
+- **Déverrouillage LUKS** : aucune option crypttab n'est nécessaire. Sans `tpm2-device=`,
+  systemd-cryptsetup essaie lui-même les jetons de l'en-tête LUKS2 (TPM2), puis demande le mot
+  de passe. Le plugin TPM2 est dans l'initrd par défaut (`boot.initrd.systemd.tpm2.enable` = true).
 - **Fichier swap btrfs** : doit rester dans un sous-volume dédié jamais snapshoté (`/swap`),
   NOCOW et sans compression (disko utilise `btrfs filesystem mkswapfile`).
 - **Snapshots et gros volumes** : un snapshot n'inclut pas les sous-volumes imbriqués. Les
@@ -176,7 +174,7 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   aussi (variante NixOS avec chemin de polices, absente du cache). C'est normal.
 - **Secure Boot avec nos clés** : les mises à jour BIOS via fwupd peuvent échouer (désactiver
   Secure Boot le temps de la mise à jour ou flasher via F12). Une mise à jour BIOS/dbx change la
-  PCR 7 -> le TPM refuse, la YubiKey ou le mot de passe prennent le relais, puis réenrôler le TPM
+  PCR 7 -> le TPM refuse, le mot de passe (ou la clé de récupération) prend le relais, puis réenrôler le TPM
   (`systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <partition>`).
 - **Suspend sur Alder Lake-P** : bug connu (écran noir ou blocage au réveil, VBT fournie par le
   fabricant incorrecte). Pas de correctif appliqué ; à traiter seulement si le problème apparaît
