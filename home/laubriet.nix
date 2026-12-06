@@ -111,33 +111,6 @@
     };
   };
 
-  # Stylix côté utilisateur : même raison que dans configuration.nix.
-  stylix.targets.qt.enable = false;
-
-  # --- KDE Plasma : plasma-manager ------------------------------------------------
-  # Doc : https://nix-community.github.io/plasma-manager/options.xhtml
-  # overrideConfig : à chaque rebuild, les fichiers de config KDE (kdeglobals,
-  # kwinrc, raccourcis, clavier, souris...) sont effacés puis réécrits avec
-  # SEULEMENT ce qui est déclaré ici. Un réglage fait dans Paramètres système
-  # est donc perdu au prochain rebuild : le reporter ici. Pour retrouver le nom
-  # d'un réglage fait à la main : `nix run github:nix-community/plasma-manager`
-  # (rc2nix) affiche la config actuelle en Nix.
-  programs.plasma = {
-    enable = true;
-    overrideConfig = true;
-
-    # Ghostty comme terminal par défaut (Dolphin "Ouvrir un terminal", etc.).
-    configFile.kdeglobals.General = {
-      TerminalApplication = "ghostty";
-      TerminalService = "com.mitchellh.ghostty.desktop";
-    };
-
-    shortcuts = {
-      "services/com.mitchellh.ghostty.desktop"._launch = "Ctrl+Alt+T";
-      "services/org.kde.konsole.desktop"._launch = [ ];   # libère Ctrl+Alt+T
-    };
-  };
-
   # direnv + nix-direnv : charge un environnement de dev par projet (.envrc)
   programs.direnv = {
     enable = true;

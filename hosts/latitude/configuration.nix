@@ -20,8 +20,8 @@
 
   # Disque : partitions, LUKS2 et btrfs décrits dans disko.nix.
   # Déverrouillage : aucune option ici. systemd essaie automatiquement chaque
-  # méthode enregistrée dans l'en-tête LUKS : TPM2 (silencieux), puis mot de
-  # passe / clé de récupération si le TPM refuse. Enrôlement : voir README.
+  # méthode enregistrée dans l'en-tête LUKS : TPM2 (silencieux), puis clé de
+  # récupération (tapée à l'invite) si le TPM refuse. Enrôlement : voir README.
   boot.kernelPackages = pkgs.linuxPackages_latest; # noyau récent (bon pour Alder Lake)
 
   # Swap compressé en RAM, utilisé en premier (priorité plus haute). Le fichier
@@ -57,7 +57,7 @@
 
   # --- Réseau -----------------------------------------------------------------
   networking.hostName = "latitude";
-  networking.networkmanager.enable = true;      # WiFi géré depuis Plasma
+  networking.networkmanager.enable = true;      # WiFi géré depuis l'applet COSMIC
   networking.firewall.enable = true;
 
   # --- Langue / heure / clavier -------------------------------------------------
@@ -73,22 +73,21 @@
   services.xserver.xkb.layout = "us";
   console.useXkbConfig = true;
 
-  # --- Bureau : KDE Plasma 6 --------------------------------------------------
-  services.displayManager.sddm.enable = true;
-  services.displayManager.sddm.wayland.enable = true;
-  services.desktopManager.plasma6.enable = true;
-  # Réglages Plasma (raccourcis, terminal par défaut...) : plasma-manager, dans home/laubriet.nix.
+  # --- Bureau : COSMIC --------------------------------------------------------
+  # Bureau de System76 (Rust, Wayland uniquement, tiling optionnel). Le module
+  # installe compositeur, panneau, applis COSMIC (Fichiers, Terminal, Paramètres,
+  # Store...) et XWayland pour les applis X11.
+  services.desktopManager.cosmic.enable = true;
+  services.displayManager.cosmic-greeter.enable = true;  # écran de connexion COSMIC
+  # Réglages du bureau (raccourcis, panneau, tiling...) : app Paramètres COSMIC.
+  # Stockés dans ~/.config/cosmic, non gérés par Nix (ils survivent aux rebuilds).
 
   # Apps Chromium/Electron (Chromium, VSCodium, Slack, Obsidian...) en Wayland
   # natif au lieu de XWayland : texte net avec mise à l'échelle fractionnaire.
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
-  # KDE Connect : téléphone <-> PC (notifs, fichiers, presse-papier).
-  # Ouvre aussi les ports 1714-1764 TCP/UDP dans le pare-feu.
-  programs.kdeconnect.enable = true;
-
   # --- Thème unifié : Stylix ---------------------------------------------------
-  # Une palette + des polices appliquées partout : KDE, Ghostty, fish, starship,
+  # Une palette + des polices appliquées partout : GTK, Qt, Ghostty, fish, starship,
   # bat, fzf, btop, console, Chromium... Liste des palettes :
   #   ls $(nix build --no-link --print-out-paths nixpkgs#base16-schemes)/share/themes
   stylix = {
@@ -98,14 +97,11 @@
     fonts = {
       # Nerd Font : nécessaire pour les icônes de eza et starship.
       monospace = { package = pkgs.nerd-fonts.jetbrains-mono; name = "JetBrainsMono Nerd Font"; };
-      sansSerif = { package = pkgs.noto-fonts; name = "Noto Sans"; };   # police KDE par défaut
+      sansSerif = { package = pkgs.noto-fonts; name = "Noto Sans"; };
       serif = { package = pkgs.noto-fonts; name = "Noto Serif"; };
       emoji = { package = pkgs.noto-fonts-color-emoji; name = "Noto Color Emoji"; };
       sizes = { applications = 10; desktop = 10; popups = 10; terminal = 11; };
     };
-    # Sous Plasma, les apps Qt suivent déjà le thème KDE (cible "kde" de Stylix).
-    # La cible "qt" (pensée pour qtct hors Plasma) ferait doublon.
-    targets.qt.enable = false;
   };
 
   # --- Son, Bluetooth, impression, firmware ------------------------------------
@@ -119,7 +115,7 @@
   hardware.bluetooth.enable = true;
   services.printing.enable = true;
   services.fwupd.enable = true;                 # mises à jour BIOS Dell via fwupd
-  services.power-profiles-daemon.enable = true; # profils d'énergie dans Plasma
+  services.power-profiles-daemon.enable = true; # profils d'énergie (applet batterie COSMIC)
   hardware.graphics.enable = true;              # accélération GPU Intel Iris Xe
   # VA-API (décodage vidéo matériel) : le module nixos-hardware installe déjà les
   # pilotes ; Iris Xe (Gen12) n'a besoin que de intel-media-driver (iHD).

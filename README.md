@@ -1,16 +1,16 @@
 # nix-config
 
-Configuration NixOS pour mon Dell Latitude 5530 (i7-1265U, Intel Iris Xe), bureau KDE Plasma 6.
+Configuration NixOS pour mon Dell Latitude 5530 (i7-1265U, Intel Iris Xe), bureau COSMIC.
 
 ## Structure
 
 ```
 flake.nix                                  Point d'entrée : dépendances (inputs) + machine "latitude" (outputs)
 flake.lock                                 Versions exactes figées des inputs (généré, à committer)
-hosts/latitude/configuration.nix           Config système : Secure Boot, réseau, Plasma, thème, son, utilisateur, podman...
+hosts/latitude/configuration.nix           Config système : Secure Boot, réseau, COSMIC, thème, son, utilisateur, podman...
 hosts/latitude/disko.nix                   Partitionnement : ESP + LUKS2 + btrfs (sous-volumes, swap/hibernation)
 hosts/latitude/hardware-configuration.nix  Modules noyau/matériel — PLACEHOLDER, généré à l'installation (--no-filesystems)
-home/laubriet.nix                          Config utilisateur (home-manager) : paquets, git, fish, Ghostty, réglages KDE
+home/laubriet.nix                          Config utilisateur (home-manager) : paquets, git, fish, Ghostty
 AGENTS.md                                  Contexte, décisions et pièges pour les agents IA (Claude Code...)
 ```
 
@@ -55,14 +55,14 @@ nix search nixpkgs ripgrep     # ou https://search.nixos.org
 
 Les nouveaux fichiers doivent être `git add` avant un rebuild (un flake ne voit que les fichiers suivis par git).
 
-Réglages KDE : `programs.plasma.overrideConfig = true` -> tout réglage fait dans Paramètres système
-est effacé au rebuild suivant. Le déclarer dans `home/laubriet.nix` (`nix run github:nix-community/plasma-manager`
-affiche la config KDE actuelle en Nix pour retrouver les noms).
+Réglages du bureau COSMIC (raccourcis, panneau, tiling, clavier...) : app Paramètres COSMIC. Ils sont
+stockés dans `~/.config/cosmic` et ne sont pas gérés par Nix. Pour ouvrir Ghostty au clavier : Paramètres
+-> Clavier -> Raccourcis -> Raccourcis personnalisés -> commande `ghostty` (Super+T ouvre le terminal COSMIC).
 
 ## Installation (plus tard)
 
-Disque : LUKS2 déverrouillé automatiquement par le TPM2 (si Secure Boot est intact), sinon par
-mot de passe ou clé de récupération.
+Disque : LUKS2 déverrouillé automatiquement par le TPM2 (si Secure Boot est intact), sinon par la
+clé de récupération (pas de mot de passe).
 
 ### 1. Avant
 
@@ -85,7 +85,7 @@ un fichier swap de 40 Go pour l'hibernation). Pas besoin de l'installeur graphiq
    # (repo privé : `gh auth login` puis `gh repo clone laubriet/nix-config /tmp/nix-config`)
    ```
 2. Partitionner, chiffrer, formater et monter dans `/mnt`. **Efface tout le disque.**
-   disko demande le mot de passe LUKS (celui de secours, à retenir) :
+   disko demande un mot de passe LUKS **provisoire** (sert jusqu'à l'étape 4, puis supprimé) :
    ```bash
    nix --extra-experimental-features 'nix-command flakes' \
      run github:nix-community/disko/v1.13.0 -- \
@@ -125,29 +125,42 @@ Les clés sont créées automatiquement dans `/var/lib/sbctl` au boot suivant.
    ```
 4. Redémarrer. `bootctl status` doit afficher `Secure Boot: enabled (user)`.
 
-### 4. Déverrouillage TPM2
+### 4. Déverrouillage TPM2 + clé de récupération
 
-Le mot de passe saisi à l'installation reste valide : c'est le secours quand le TPM refuse (à ne
-pas supprimer, sinon une simple mise à jour BIOS rend le disque illisible). La partition LUKS a un
-label fixe (défini par disko) : `/dev/disk/by-partlabel/disk-main-luks`.
+Résultat voulu : TPM2 (automatique) + clé de récupération (secours), **plus de mot de passe**.
+Le mot de passe provisoire saisi à l'installation n'est supprimé qu'**après** avoir vérifié la clé
+de récupération : sans elle, un TPM qui refuse (mise à jour BIOS/dbx) rend le disque illisible.
+La partition LUKS a un label fixe (défini par disko) : `/dev/disk/by-partlabel/disk-main-luks`.
 
 ```bash
-# TPM2, lié à l'état Secure Boot (PCR 7) : seul NOTRE NixOS signé peut déverrouiller
+# 1. TPM2, lié à l'état Secure Boot (PCR 7) : seul NOTRE NixOS signé peut déverrouiller
 sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/disk-main-luks
 
-# Clé de récupération générée (à noter HORS de l'ordinateur : gestionnaire de mots de passe, papier)
+# 2. Clé de récupération générée et affichée une seule fois. La noter HORS de l'ordinateur
+#    (gestionnaire de mots de passe + papier). Ses caractères (modhex) se tapent pareil en
+#    QWERTY, AZERTY ou clavier canadien : utile à l'invite du boot.
 sudo systemd-cryptenroll --recovery-key /dev/disk/by-partlabel/disk-main-luks
 
-# Vérifier : password, tpm2, recovery
+# 3. Tester la clé notée (la retaper, ne pas la coller) : doit répondre « OK »
+sudo cryptsetup open --test-passphrase /dev/disk/by-partlabel/disk-main-luks && echo OK
+
+# 4. Supprimer le mot de passe provisoire
+sudo systemd-cryptenroll --wipe-slot=password /dev/disk/by-partlabel/disk-main-luks
+
+# 5. Vérifier : il ne reste que tpm2 et recovery
 sudo systemd-cryptenroll /dev/disk/by-partlabel/disk-main-luks
 ```
 
 Au boot : TPM OK -> rien à faire. TPM refuse (Secure Boot désactivé, clés changées, mise à jour
-BIOS/dbx) -> taper le mot de passe ou la clé de récupération. Pour réautoriser le TPM :
+BIOS/dbx) -> l'invite demande une phrase de passe : taper la clé de récupération (avec les tirets).
+Puis réautoriser le TPM (la commande demande la clé de récupération) :
 
 ```bash
 sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/disk-main-luks
 ```
+
+Nouvelle clé de récupération (perdue ou compromise) : `--wipe-slot=recovery --recovery-key`,
+puis la tester avant de jeter l'ancienne note.
 
 ### 5. Disque au quotidien
 
@@ -156,7 +169,7 @@ snapper -c home list                       # snapshots de /home (un par heure, r
 ls /home/.snapshots/<n>/snapshot/          # récupérer un fichier : le copier depuis là
 sudo btrfs filesystem usage /              # place réelle (df est approximatif avec btrfs)
 sudo compsize -x /                         # gain de la compression zstd (nix-shell -p compsize)
-systemctl hibernate                        # hibernation (aussi dans le menu Plasma)
+systemctl hibernate                        # hibernation
 ```
 
 Mises à jour BIOS par `fwupd` : avec nos propres clés Secure Boot, elles peuvent échouer. Désactiver

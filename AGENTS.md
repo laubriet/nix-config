@@ -9,7 +9,7 @@ contexte, les conventions et les pièges déjà rencontrés.
 - Config NixOS (flake) d'un seul poste : **Dell Latitude 5530**, i7-1265U (Alder Lake-P, 12 threads),
   32 Go RAM, NVMe Samsung PM9A1, Intel Iris Xe, TPM2, pas de lecteur d'empreintes.
 - Hôte unique `latitude` (`nixosConfigurations.latitude`), utilisateur unique `laubriet`, shell fish.
-- Bureau **KDE Plasma 6** sous Wayland (Plasma ≥ 6.8 n'a plus de session X11).
+- Bureau **COSMIC** (System76, Wayland uniquement, XWayland pour les applis X11).
 - Usage : dev + ops (Go, Python, Kubernetes, OpenTofu, Teleport), géomatique, YubiKey (2 clés).
 - **NixOS n'est pas encore installé.** La machine tourne sous Ubuntu 26.04 avec Nix installé :
   on peut évaluer et construire, mais **pas** `nixos-rebuild switch` / `nh os switch`.
@@ -21,12 +21,12 @@ contexte, les conventions et les pièges déjà rencontrés.
 flake.nix                                  inputs + nixosConfigurations.latitude (liste des modules)
 flake.lock                                 versions figées (à committer)
 hosts/latitude/configuration.nix           système : boot/Secure Boot, zram, btrfs (scrub, snapper),
-                                           réseau, locale, Plasma, Stylix, son, YubiKey, utilisateur,
+                                           réseau, locale, COSMIC, Stylix, son, YubiKey, utilisateur,
                                            nix-ld, podman, incus, nix, nh
 hosts/latitude/disko.nix                   partitionnement déclaratif (ESP, LUKS2, btrfs, swapfile)
 hosts/latitude/hardware-configuration.nix  PLACEHOLDER, remplacé à l'installation (voir Pièges)
 home/laubriet.nix                          home-manager : paquets perso, git, fish, starship, nix-index,
-                                           Ghostty, plasma-manager
+                                           Ghostty
 README.md                                  doc humaine + procédure d'installation (Secure Boot, TPM, YubiKey)
 ```
 
@@ -45,13 +45,11 @@ Où mettre quoi :
 | nixos-hardware | `master` | `common-cpu-intel`, `common-pc-laptop`, `common-pc-ssd` (pas de module Latitude 5530) |
 | disko | tag `v1.13.0` (follows nixpkgs) | partitionnement + génération de fileSystems/LUKS/swap |
 | lanzaboote | tag `v1.2.0` (follows nixpkgs) | Secure Boot |
-| plasma-manager | `trunk` (follows nixpkgs + home-manager) | config KDE déclarative |
 | stylix | `release-26.11` (follows nixpkgs) | thème unifié |
 | nix-index-database | `main` (follows nixpkgs) | `nix-locate`, comma, command-not-found |
 
 `nixos-hardware` garde son propre nixpkgs dans le lock (sert seulement à ses tests, sans effet).
-Modules home-manager partagés : `home-manager.sharedModules` dans `flake.nix` (plasma-manager,
-nix-index-database). Le module HM de Stylix est importé automatiquement par son module NixOS.
+Modules home-manager partagés : `home-manager.sharedModules` dans `flake.nix` (nix-index-database). Le module HM de Stylix est importé automatiquement par son module NixOS.
 
 ## Vérifier un changement
 
@@ -94,9 +92,10 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   `autoGenerateKeys.enable = true` -> clés créées au 1er boot dans `/var/lib/sbctl`, artefacts non
   signés acceptés avant. Clés enrôlées à la main (`sbctl enroll-keys --microsoft`), pas d'auto-enroll.
 - **Chiffrement** : LUKS2. Déverrouillage par **TPM2 seul** (PCR 7, sans PIN) ; pas de YubiKey
-  FIDO2 pour LUKS (choix du propriétaire). Secours : mot de passe saisi à l'installation +
-  clé de récupération (`--recovery-key`), à ne jamais supprimer. Enrôlement manuel par
-  `systemd-cryptenroll` (README).
+  FIDO2 pour LUKS (choix du propriétaire). Secours : **clé de récupération seule**
+  (`--recovery-key`) ; le mot de passe saisi au formatage disko est provisoire et supprimé
+  (`--wipe-slot=password`) une fois la clé testée. Ne jamais retirer la clé de récupération.
+  Enrôlement manuel par `systemd-cryptenroll` (README).
 - **Disque** (disko.nix) : NVMe `/dev/nvme0n1`, GPT, ESP 1 Go (`/boot`, `umask=0077`), LUKS2
   `cryptroot` (`allowDiscards`), btrfs `-L nixos` avec sous-volumes `/root` -> `/`, `/home`,
   `/home/.snapshots` (imbriqué, sans point de montage), `/nix`, `/swap`. Options `compress=zstd`,
@@ -120,9 +119,11 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   problèmes d'affichage, c'est le premier suspect.
 - **Thème** : Stylix, palette `catppuccin-mocha` (sombre), polices Noto Sans 10 (interface) et
   JetBrainsMono Nerd Font 11 (terminal, requise par les icônes eza/starship). Pas d'image de fond.
-- **Terminal** : Ghostty (module HM, intégration fish), terminal par défaut de KDE, Ctrl+Alt+T
-  (retiré à Konsole).
-- **KDE** : plasma-manager avec `overrideConfig = true`.
+- **Terminal** : Ghostty (module HM, intégration fish). Le terminal COSMIC reste installé (Super+T) ;
+  raccourci vers Ghostty à créer dans Paramètres COSMIC.
+- **Bureau** : COSMIC (`services.desktopManager.cosmic` + `cosmic-greeter`), remplace KDE Plasma.
+  Réglages du bureau faits dans l'app Paramètres (`~/.config/cosmic`), **non** gérés par Nix :
+  pas de cosmic-manager pour l'instant.
 - **Dev par projet** : les outils propres à un projet (nodejs, postgresql, gdal...) vont dans un
   `devShell` du projet chargé par direnv/nix-direnv, pas dans la config globale.
 - **Navigateur** : Firefox (module système) + Chromium ; Zen Browser via Flatpak (Flathub ajouté à la main).
@@ -146,25 +147,17 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   problème, en faire des sous-volumes imbriqués (appartenant à l'utilisateur).
 - **26.11 : initrd systemd par défaut.** `boot.initrd.systemd.enable = true` déclenche une assertion
   (« Scripted initrd has been removed »). Ne pas l'ajouter.
-- **Stylix + Plasma** : la cible `qt` est désactivée (dans `configuration.nix` **et** dans
-  `home/laubriet.nix`), sinon warning « platform other than 'qtct' unsupported ». Les apps Qt
-  suivent le thème via la cible `kde`.
-- **Stylix (cible kde)** écrit ses réglages dans `XDG_CONFIG_DIRS` avec des clés immuables
-  (`[$i]` : polices, `LookAndFeelPackage`, `ColorScheme`). Ne pas définir couleurs, polices ou
-  look-and-feel via plasma-manager : ce serait ignoré ou en conflit. Changer le thème -> options `stylix.*`.
+- **Stylix + COSMIC** : Stylix applique son thème à GTK, Qt (cible `qt`, via qtct, réactivée depuis le départ de
+  Plasma) et les programmes HM, mais **pas** le bureau ni les applis COSMIC (libcosmic) : leur thème
+  (mode sombre, couleur d'accent) se règle dans Paramètres COSMIC -> Bureau -> Apparence.
 - **Les cibles Stylix ne s'appliquent qu'aux modules HM `programs.*`.** Un paquet ajouté dans
   `home.packages` n'est pas thémé (c'est pour ça que btop passe par `programs.btop`).
   VSCodium reste volontairement dans `home.packages` : `programs.vscode` + Stylix rendrait
   `settings.json` en lecture seule.
-- **plasma-manager `overrideConfig`** : à chaque activation, supprime `kdeglobals`, `kwinrc`,
-  `kglobalshortcutsrc`, `kcminputrc`, `kxkbrc`, `powerdevilrc`, `plasma-localerc`, etc., puis les
-  réécrit avec seulement ce qui est déclaré. Tout réglage fait dans Paramètres système est perdu
-  au rebuild suivant -> le déclarer dans `programs.plasma`. Le fichier des panneaux/widgets
-  (`plasma-org.kde.plasma.desktop-appletsrc`) n'est pas réinitialisé tant qu'on ne déclare pas
-  `programs.plasma.panels`. `nix run github:nix-community/plasma-manager` (rc2nix) affiche la
-  config KDE courante en Nix.
-- **Raccourcis KDE** : un `.desktop` peut déclarer un raccourci par défaut (Konsole : Ctrl+Alt+T).
-  Pour réattribuer une touche, vider l'ancien (`"services/<app>.desktop"._launch = [ ];`).
+- **Config COSMIC hors Nix** : ne pas écrire `~/.config/cosmic/...` via `xdg.configFile` (lien en
+  lecture seule vers le store -> l'app Paramètres ne peut plus enregistrer). Disposition clavier :
+  COSMIC a la sienne (Paramètres -> Clavier), `services.xserver.xkb.layout` ne sert qu'à la console
+  et au greeter.
 - **command-not-found** : désactivé de fait (pas de base de canaux avec les flakes). C'est
   nix-index (HM, `programs.nix-index`) qui fournit la suggestion dans fish. Ne pas activer
   `programs.command-not-found`.
@@ -174,7 +167,7 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   aussi (variante NixOS avec chemin de polices, absente du cache). C'est normal.
 - **Secure Boot avec nos clés** : les mises à jour BIOS via fwupd peuvent échouer (désactiver
   Secure Boot le temps de la mise à jour ou flasher via F12). Une mise à jour BIOS/dbx change la
-  PCR 7 -> le TPM refuse, le mot de passe (ou la clé de récupération) prend le relais, puis réenrôler le TPM
+  PCR 7 -> le TPM refuse, la clé de récupération prend le relais, puis réenrôler le TPM
   (`systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <partition>`).
 - **Suspend sur Alder Lake-P** : bug connu (écran noir ou blocage au réveil, VBT fournie par le
   fabricant incorrecte). Pas de correctif appliqué ; à traiter seulement si le problème apparaît

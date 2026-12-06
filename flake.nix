@@ -1,5 +1,5 @@
 {
-  description = "NixOS config de Lucas — Dell Latitude 5530, KDE Plasma 6";
+  description = "NixOS config de Lucas — Dell Latitude 5530, COSMIC";
 
   # ---------------------------------------------------------------------------
   # INPUTS : les dépendances du flake. Leurs versions exactes sont figées dans
@@ -33,13 +33,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Config KDE Plasma déclarative (raccourcis, panneaux, réglages...).
-    plasma-manager = {
-      url = "github:nix-community/plasma-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-    };
-
     # Thème unifié (couleurs, polices, curseur) appliqué à toutes les apps.
     stylix = {
       url = "github:nix-community/stylix/release-26.11";
@@ -58,7 +51,7 @@
   # OUTPUTS : ce que le flake produit. Ici, une machine NixOS nommée "latitude".
   # On la construit avec : sudo nixos-rebuild switch --flake .#latitude
   # ---------------------------------------------------------------------------
-  outputs = { self, nixpkgs, home-manager, nixos-hardware, disko, lanzaboote, plasma-manager, stylix, nix-index-database, ... }: {
+  outputs = { self, nixpkgs, home-manager, nixos-hardware, disko, lanzaboote, stylix, nix-index-database, ... }: {
     nixosConfigurations.latitude = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
@@ -82,9 +75,8 @@
           home-manager.useGlobalPkgs = true;    # réutilise nixpkgs du système (et allowUnfree)
           home-manager.useUserPackages = true;  # paquets installés dans /etc/profiles
           home-manager.backupFileExtension = "hm-backup"; # renomme les fichiers existants au lieu d'échouer
-          # Modules home-manager supplémentaires (options programs.plasma, programs.nix-index...).
+          # Modules home-manager supplémentaires (options programs.nix-index...).
           home-manager.sharedModules = [
-            plasma-manager.homeModules.plasma-manager
             nix-index-database.homeModules.nix-index
           ];
           home-manager.users.laubriet = import ./home/laubriet.nix;
