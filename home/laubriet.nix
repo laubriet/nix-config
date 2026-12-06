@@ -6,6 +6,8 @@
 { config, pkgs, ... }:
 
 {
+  imports = [ ./mapgears.nix ];   # outils de travail Mapgears (khronos, Kubernetes, Teleport...)
+
   home.username = "laubriet";
   home.homeDirectory = "/home/laubriet";
 
@@ -13,13 +15,9 @@
   home.packages = with pkgs; [
     # --- Applications graphiques ---
     spotify
-    bruno
-    bitwarden-desktop
-    slack
     obsidian
     vscodium
     chromium
-    teleport            # tsh + Teleport Connect
 
     # --- CLI de base ---
     htop
@@ -42,10 +40,6 @@
     python3
     pipx
     podman-compose      # `podman compose` (docker-compose.yml)
-
-    # --- Ops / géo ---
-    kubectl
-    opentofu
 
     # --- YubiKey ---
     yubikey-manager     # ykman (CLI)

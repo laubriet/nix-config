@@ -45,13 +45,21 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Sources de khronos-go (feuilles de temps Mapgears, dépôt privé) : construit
+    # par pkgs/khronos.nix. flake = false : on ne prend que le code source.
+    # Accès par la clé SSH de l'utilisateur (git réécrit https -> ssh, voir home/laubriet.nix).
+    khronos-go = {
+      url = "git+https://proj.mapgears.com/diffusion/KHRONOSGO/";
+      flake = false;
+    };
   };
 
   # ---------------------------------------------------------------------------
   # OUTPUTS : ce que le flake produit. Ici, une machine NixOS nommée "latitude".
   # On la construit avec : sudo nixos-rebuild switch --flake .#latitude
   # ---------------------------------------------------------------------------
-  outputs = { self, nixpkgs, home-manager, nixos-hardware, disko, lanzaboote, stylix, nix-index-database, ... }: {
+  outputs = { self, nixpkgs, home-manager, nixos-hardware, disko, lanzaboote, stylix, nix-index-database, ... }@inputs: {
     nixosConfigurations.latitude = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
@@ -75,6 +83,8 @@
           home-manager.useGlobalPkgs = true;    # réutilise nixpkgs du système (et allowUnfree)
           home-manager.useUserPackages = true;  # paquets installés dans /etc/profiles
           home-manager.backupFileExtension = "hm-backup"; # renomme les fichiers existants au lieu d'échouer
+          # Rend les inputs du flake accessibles aux modules home-manager (`inputs.khronos-go`).
+          home-manager.extraSpecialArgs = { inherit inputs; };
           # Modules home-manager supplémentaires (options programs.nix-index...).
           home-manager.sharedModules = [
             nix-index-database.homeModules.nix-index

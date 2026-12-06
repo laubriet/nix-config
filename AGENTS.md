@@ -26,7 +26,10 @@ hosts/latitude/configuration.nix           système : boot/Secure Boot, zram, bt
 hosts/latitude/disko.nix                   partitionnement déclaratif (ESP, LUKS2, btrfs, swapfile)
 hosts/latitude/hardware-configuration.nix  PLACEHOLDER, remplacé à l'installation (voir Pièges)
 home/laubriet.nix                          home-manager : paquets perso, git, fish, starship, nix-index,
-                                           Ghostty
+                                           Ghostty ; importe home/mapgears.nix
+home/mapgears.nix                          home-manager : travail Mapgears (khronos, arcanist, devenv,
+                                           helm/k9s/kubectx/argocd, variables Teleport/Jenkins, tshssh)
+pkgs/khronos.nix                           dérivation Go de khronos-go (appelée par home/mapgears.nix)
 README.md                                  doc humaine + procédure d'installation (Secure Boot, TPM, YubiKey)
 ```
 
@@ -47,9 +50,11 @@ Où mettre quoi :
 | lanzaboote | tag `v1.2.0` (follows nixpkgs) | Secure Boot |
 | stylix | `release-26.11` (follows nixpkgs) | thème unifié |
 | nix-index-database | `main` (follows nixpkgs) | `nix-locate`, comma, command-not-found |
+| khronos-go | Phabricator Mapgears (`flake = false`, privé) | sources de khronos, construit par `pkgs/khronos.nix` |
 
 `nixos-hardware` garde son propre nixpkgs dans le lock (sert seulement à ses tests, sans effet).
 Modules home-manager partagés : `home-manager.sharedModules` dans `flake.nix` (nix-index-database). Le module HM de Stylix est importé automatiquement par son module NixOS.
+Les inputs sont passés aux modules home-manager par `home-manager.extraSpecialArgs` (`inputs`).
 
 ## Vérifier un changement
 
@@ -185,13 +190,17 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - Ne pas committer ni pousser sans demande explicite. Mettre à jour le README quand une
   commande quotidienne ou une étape d'installation change.
 - `system.stateVersion` et `home.stateVersion` = `26.11` : ne jamais les changer.
+- Ce qui est propre au travail Mapgears va dans `home/mapgears.nix`.
 
 ## TODO / pistes non faites
 
 - Email git (`home/laubriet.nix`), disposition clavier `us` ou `ca`.
+- Repris de la config d'un collègue, pas encore intégré (attend sops-nix) : jetons `JENKINS_API` et
+  `CLICKUP_API_TOKEN`, identité git de travail (`includeIf` avec l'email Mapgears). Input `evbuildnix`
+  non repris (URL inconnue).
 - Palette Stylix définitive et fond d'écran (`stylix.image`).
 - Hibernation automatique (`HandleLidSwitch = "suspend-then-hibernate"`, délai NixOS par défaut 1 h) :
   possible, pas activée.
 - Proposés, pas appliqués : sops-nix ou agenix, outils CLI (uv, delta/difftastic, lazygit, atuin, just,
-  k9s, kubectx, stern, kubecolor, helm, jujutsu), devenv, YubiKey pour sudo (`security.pam.u2f`),
+  stern, kubecolor, jujutsu), YubiKey pour sudo (`security.pam.u2f`),
   clés SSH `ed25519-sk`, Yubico Authenticator (`yubioath-flutter`), QGIS.
