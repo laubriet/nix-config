@@ -9,7 +9,7 @@ contexte, les conventions et les pièges déjà rencontrés.
 - Config NixOS (flake) d'un seul poste : **Dell Latitude 5530**, i7-1265U (Alder Lake-P, 12 threads),
   32 Go RAM, NVMe Samsung PM9A1, Intel Iris Xe, TPM2, pas de lecteur d'empreintes.
 - Hôte unique `latitude` (`nixosConfigurations.latitude`), utilisateur unique `laubriet`, shell fish.
-- Bureau **COSMIC** (System76, Wayland uniquement, XWayland pour les applis X11).
+- Bureau **GNOME** (Wayland, GDM, XWayland pour les applis X11).
 - Usage : dev + ops (Go, Python, Kubernetes, OpenTofu, Teleport), géomatique, YubiKey (2 clés).
 - **NixOS n'est pas encore installé.** La machine tourne sous Ubuntu 26.04 avec Nix installé :
   on peut évaluer et construire, mais **pas** `nixos-rebuild switch` / `nh os switch`.
@@ -21,12 +21,12 @@ contexte, les conventions et les pièges déjà rencontrés.
 flake.nix                                  inputs + nixosConfigurations.latitude (liste des modules)
 flake.lock                                 versions figées (à committer)
 hosts/latitude/configuration.nix           système : boot/Secure Boot, zram, btrfs (scrub, snapper),
-                                           réseau, locale, COSMIC, Stylix, son, YubiKey, utilisateur,
+                                           réseau, locale, GNOME, Stylix, son, YubiKey, utilisateur,
                                            nix-ld, podman, incus, nix, nh
 hosts/latitude/disko.nix                   partitionnement déclaratif (ESP, LUKS2, btrfs, swapfile)
 hosts/latitude/hardware-configuration.nix  PLACEHOLDER, remplacé à l'installation (voir Pièges)
 home/laubriet.nix                          home-manager : paquets perso, git, fish, starship, nix-index,
-                                           Ghostty ; importe home/mapgears.nix
+                                           Ghostty, bureau GNOME (applis, dconf) ; importe home/mapgears.nix
 home/mapgears.nix                          home-manager : travail Mapgears (devenv,
                                            helm/k9s/kubectx/argocd, variables Teleport/Jenkins, tshssh)
 pkgs/khronos.nix                           dérivation Go de khronos-go (non utilisée pour l'instant)
@@ -124,11 +124,15 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   problèmes d'affichage, c'est le premier suspect.
 - **Thème** : Stylix, palette `catppuccin-mocha` (sombre), polices Noto Sans 10 (interface) et
   JetBrainsMono Nerd Font 11 (terminal, requise par les icônes eza/starship). Pas d'image de fond.
-- **Terminal** : Ghostty (module HM, intégration fish). Le terminal COSMIC reste installé (Super+T) ;
-  raccourci vers Ghostty à créer dans Paramètres COSMIC.
-- **Bureau** : COSMIC (`services.desktopManager.cosmic` + `cosmic-greeter`), remplace KDE Plasma.
-  Réglages du bureau faits dans l'app Paramètres (`~/.config/cosmic`), **non** gérés par Nix :
-  pas de cosmic-manager pour l'instant.
+- **Terminal** : Ghostty (module HM, intégration fish), ouvert par Super+T (raccourci déclaré en
+  dconf). Pas d'autre terminal installé (gnome-console exclu avec `core-apps`).
+- **Bureau** : GNOME (`services.desktopManager.gnome` + `services.displayManager.gdm`), remplace
+  COSMIC (lui-même successeur de KDE Plasma). Installation **minimale** :
+  `services.gnome.core-apps.enable = false`, `gnome-tour` exclu ; les applis voulues (nautilus,
+  loupe, papers, éditeur, calculatrice, file-roller, baobab) sont dans `home.packages`
+  (`home/laubriet.nix`), Disques via `programs.gnome-disks`. Extension : appindicator.
+- **Réglages GNOME** : quelques clés seulement dans `dconf.settings` (`home/laubriet.nix`) :
+  extensions activées, disposition clavier, Super+T. Le reste se règle dans Paramètres.
 - **Claude Code** : `programs.claude-code.enable` (HM, paquet nixpkgs) **sans** `settings` : déclarer
   des réglages rendrait `~/.claude/settings.json` en lecture seule.
 - **Dev par projet** : les outils propres à un projet (nodejs, postgresql, gdal...) vont dans un
@@ -154,17 +158,21 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   problème, en faire des sous-volumes imbriqués (appartenant à l'utilisateur).
 - **26.11 : initrd systemd par défaut.** `boot.initrd.systemd.enable = true` déclenche une assertion
   (« Scripted initrd has been removed »). Ne pas l'ajouter.
-- **Stylix + COSMIC** : Stylix applique son thème à GTK, Qt (cible `qt`, via qtct, réactivée depuis le départ de
-  Plasma) et les programmes HM, mais **pas** le bureau ni les applis COSMIC (libcosmic) : leur thème
-  (mode sombre, couleur d'accent) se règle dans Paramètres COSMIC -> Bureau -> Apparence.
+- **Stylix + GNOME** : la cible `gnome` thème GNOME Shell et GDM (overlay qui patche gnome-shell :
+  gnome-shell et gdm sont donc **compilés localement**, c'est normal), plus GTK et les programmes HM.
+  Sous GNOME, Stylix choisit la plateforme Qt `gnome`, qu'il ne gère pas (warning) : d'où
+  `stylix.targets.qt.platform = lib.mkForce "qtct"` dans `configuration.nix`. Pas d'image de fond
+  tant que `stylix.image` n'est pas défini.
 - **Les cibles Stylix ne s'appliquent qu'aux modules HM `programs.*`.** Un paquet ajouté dans
   `home.packages` n'est pas thémé (c'est pour ça que btop passe par `programs.btop`).
   VSCodium reste volontairement dans `home.packages` : `programs.vscode` + Stylix rendrait
   `settings.json` en lecture seule.
-- **Config COSMIC hors Nix** : ne pas écrire `~/.config/cosmic/...` via `xdg.configFile` (lien en
-  lecture seule vers le store -> l'app Paramètres ne peut plus enregistrer). Disposition clavier :
-  COSMIC a la sienne (Paramètres -> Clavier), `services.xserver.xkb.layout` ne sert qu'à la console
-  et au greeter.
+- **dconf.settings** : chaque switch réécrit les clés déclarées (un changement fait dans Paramètres
+  sur ces clés est perdu) ; les autres clés restent libres. Trouver une clé : `dconf watch /`.
+  Disposition clavier de la session = `org/gnome/desktop/input-sources` (dconf) ;
+  `services.xserver.xkb.layout` ne sert qu'à la console et à GDM : garder les deux cohérents.
+- **Agent SSH** : GNOME active `gcr-ssh-agent` (et gnome-keyring). Ne pas activer en plus
+  `programs.ssh.startAgent` ni `services.ssh-agent` (HM).
 - **command-not-found** : désactivé de fait (pas de base de canaux avec les flakes). C'est
   nix-index (HM, `programs.nix-index`) qui fournit la suggestion dans fish. Ne pas activer
   `programs.command-not-found`.

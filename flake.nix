@@ -1,5 +1,5 @@
 {
-  description = "NixOS config de Lucas — Dell Latitude 5530, COSMIC";
+  description = "NixOS config de Lucas — Dell Latitude 5530, GNOME";
 
   # ---------------------------------------------------------------------------
   # INPUTS : les dépendances du flake. Leurs versions exactes sont figées dans

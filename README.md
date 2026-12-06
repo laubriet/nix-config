@@ -1,16 +1,16 @@
 # nix-config
 
-Configuration NixOS pour mon Dell Latitude 5530 (i7-1265U, Intel Iris Xe), bureau COSMIC.
+Configuration NixOS pour mon Dell Latitude 5530 (i7-1265U, Intel Iris Xe), bureau GNOME.
 
 ## Structure
 
 ```
 flake.nix                                  Point d'entrée : dépendances (inputs) + machine "latitude" (outputs)
 flake.lock                                 Versions exactes figées des inputs (généré, à committer)
-hosts/latitude/configuration.nix           Config système : Secure Boot, réseau, COSMIC, thème, son, utilisateur, podman...
+hosts/latitude/configuration.nix           Config système : Secure Boot, réseau, GNOME, thème, son, utilisateur, podman...
 hosts/latitude/disko.nix                   Partitionnement : ESP + LUKS2 + btrfs (sous-volumes, swap/hibernation)
 hosts/latitude/hardware-configuration.nix  Modules noyau/matériel — PLACEHOLDER, généré à l'installation (--no-filesystems)
-home/laubriet.nix                          Config utilisateur (home-manager) : paquets, git, fish, Ghostty
+home/laubriet.nix                          Config utilisateur (home-manager) : paquets, git, fish, Ghostty, réglages GNOME (dconf)
 home/mapgears.nix                          Travail Mapgears : devenv, outils Kubernetes, tshssh (khronos/arcanist en commentaire)
 pkgs/khronos.nix                           Construction de khronos-go (feuilles de temps Mapgears, désactivé)
 AGENTS.md                                  Contexte, décisions et pièges pour les agents IA (Claude Code...)
@@ -57,9 +57,10 @@ nix search nixpkgs ripgrep     # ou https://search.nixos.org
 
 Les nouveaux fichiers doivent être `git add` avant un rebuild (un flake ne voit que les fichiers suivis par git).
 
-Réglages du bureau COSMIC (raccourcis, panneau, tiling, clavier...) : app Paramètres COSMIC. Ils sont
-stockés dans `~/.config/cosmic` et ne sont pas gérés par Nix. Pour ouvrir Ghostty au clavier : Paramètres
--> Clavier -> Raccourcis -> Raccourcis personnalisés -> commande `ghostty` (Super+T ouvre le terminal COSMIC).
+Réglages du bureau GNOME : app Paramètres, sauf quelques clés déclarées dans `dconf.settings`
+(`home/laubriet.nix`) : extensions activées, disposition clavier, Super+T -> Ghostty. Une clé déclarée
+est réécrite à chaque rebuild. Pour trouver le nom d'une clé à déclarer : lancer `dconf watch /`,
+puis changer le réglage dans Paramètres. Extensions installées : Paramètres -> app « Extensions ».
 
 ## Installation (plus tard)
 

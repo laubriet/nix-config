@@ -3,7 +3,7 @@
 # Doc des options : https://home-manager-options.extranix.com
 # Appliquée en même temps que le système par nixos-rebuild.
 # =============================================================================
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   imports = [ ./mapgears.nix ];   # outils de travail Mapgears (Kubernetes, Teleport, devenv...)
@@ -18,6 +18,16 @@
     obsidian
     vscodium
     chromium
+
+    # --- Bureau GNOME (installation minimale, voir configuration.nix) ---
+    nautilus            # Fichiers
+    loupe               # images
+    papers              # PDF
+    gnome-text-editor
+    gnome-calculator
+    file-roller         # archives (zip, tar...)
+    baobab              # analyse de l'espace disque
+    gnomeExtensions.appindicator  # icônes de la barre système (Slack, etc.)
 
     # --- CLI de base ---
     htop
@@ -103,6 +113,34 @@
       window-padding-x = 8;
       window-padding-y = 8;
       copy-on-select = "clipboard";
+    };
+  };
+
+  # --- Bureau GNOME : réglages déclarés (dconf) -------------------------------
+  # Seules les clés listées ici sont réécrites à chaque switch (un changement fait
+  # dans Paramètres sur ces clés est perdu). Tout le reste se règle librement
+  # dans Paramètres. Trouver le nom d'une clé : lancer `dconf watch /`, puis
+  # changer le réglage dans l'interface.
+  dconf.settings = {
+    "org/gnome/shell" = {
+      disable-user-extensions = false;
+      enabled-extensions = [ pkgs.gnomeExtensions.appindicator.extensionUuid ];
+    };
+    # Disposition clavier de la session (garder cohérent avec
+    # services.xserver.xkb.layout, qui ne sert qu'à la console et à GDM).
+    "org/gnome/desktop/input-sources" = {
+      sources = [ (lib.hm.gvariant.mkTuple [ "xkb" "us" ]) ];
+    };
+    # Super+T -> Ghostty
+    "org/gnome/settings-daemon/plugins/media-keys" = {
+      custom-keybindings = [
+        "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/"
+      ];
+    };
+    "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0" = {
+      name = "Ghostty";
+      command = "ghostty";
+      binding = "<Super>t";
     };
   };
 

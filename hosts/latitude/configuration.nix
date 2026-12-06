@@ -57,7 +57,7 @@
 
   # --- Réseau -----------------------------------------------------------------
   networking.hostName = "latitude";
-  networking.networkmanager.enable = true;      # WiFi géré depuis l'applet COSMIC
+  networking.networkmanager.enable = true;      # WiFi géré depuis le menu système GNOME
   networking.firewall.enable = true;
 
   # --- Langue / heure / clavier -------------------------------------------------
@@ -73,14 +73,19 @@
   services.xserver.xkb.layout = "us";
   console.useXkbConfig = true;
 
-  # --- Bureau : COSMIC --------------------------------------------------------
-  # Bureau de System76 (Rust, Wayland uniquement, tiling optionnel). Le module
-  # installe compositeur, panneau, applis COSMIC (Fichiers, Terminal, Paramètres,
-  # Store...) et XWayland pour les applis X11.
-  services.desktopManager.cosmic.enable = true;
-  services.displayManager.cosmic-greeter.enable = true;  # écran de connexion COSMIC
-  # Réglages du bureau (raccourcis, panneau, tiling...) : app Paramètres COSMIC.
-  # Stockés dans ~/.config/cosmic, non gérés par Nix (ils survivent aux rebuilds).
+  # --- Bureau : GNOME ---------------------------------------------------------
+  # GNOME Shell (Wayland, XWayland pour les applis X11). Le module active aussi
+  # gnome-keyring (mots de passe enregistrés) et gcr-ssh-agent (agent SSH de la
+  # session) : ne pas ajouter d'autre agent SSH.
+  services.desktopManager.gnome.enable = true;
+  services.displayManager.gdm.enable = true;          # écran de connexion (Wayland)
+  # Installation minimale : pas des ~25 applis GNOME par défaut (Web, Cartes,
+  # Musique, Console...). Les applis voulues sont listées dans home/laubriet.nix.
+  services.gnome.core-apps.enable = false;
+  environment.gnome.excludePackages = [ pkgs.gnome-tour ];  # visite guidée au 1er login
+  programs.gnome-disks.enable = true;                 # Disques (formatage USB, SMART) : module système
+  # Réglages du bureau : app Paramètres, sauf quelques clés déclarées dans
+  # home/laubriet.nix (dconf.settings).
 
   # Apps Chromium/Electron (Chromium, VSCodium, Slack, Obsidian...) en Wayland
   # natif au lieu de XWayland : texte net avec mise à l'échelle fractionnaire.
@@ -102,6 +107,9 @@
       emoji = { package = pkgs.noto-fonts-color-emoji; name = "Noto Color Emoji"; };
       sizes = { applications = 10; desktop = 10; popups = 10; terminal = 11; };
     };
+    # Sous GNOME, Stylix choisirait la plateforme Qt "gnome", qu'il ne gère pas
+    # encore (warning) : on force qtct, la seule qu'il thème.
+    targets.qt.platform = lib.mkForce "qtct";
   };
 
   # --- Son, Bluetooth, impression, firmware ------------------------------------
@@ -115,7 +123,7 @@
   hardware.bluetooth.enable = true;
   services.printing.enable = true;
   services.fwupd.enable = true;                 # mises à jour BIOS Dell via fwupd
-  services.power-profiles-daemon.enable = true; # profils d'énergie (applet batterie COSMIC)
+  services.power-profiles-daemon.enable = true; # profils d'énergie (menu système GNOME)
   hardware.graphics.enable = true;              # accélération GPU Intel Iris Xe
   # VA-API (décodage vidéo matériel) : le module nixos-hardware installe déjà les
   # pilotes ; Iris Xe (Gen12) n'a besoin que de intel-media-driver (iHD).
