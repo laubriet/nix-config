@@ -129,6 +129,8 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - **Bureau** : COSMIC (`services.desktopManager.cosmic` + `cosmic-greeter`), remplace KDE Plasma.
   Réglages du bureau faits dans l'app Paramètres (`~/.config/cosmic`), **non** gérés par Nix :
   pas de cosmic-manager pour l'instant.
+- **Claude Code** : `programs.claude-code.enable` (HM, paquet nixpkgs) **sans** `settings` : déclarer
+  des réglages rendrait `~/.claude/settings.json` en lecture seule.
 - **Dev par projet** : les outils propres à un projet (nodejs, postgresql, gdal...) vont dans un
   `devShell` du projet chargé par direnv/nix-direnv, pas dans la config globale.
 - **Navigateur** : Firefox (module système) + Chromium ; Zen Browser via Flatpak (Flathub ajouté à la main).

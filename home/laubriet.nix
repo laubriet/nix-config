@@ -112,6 +112,13 @@
     nix-direnv.enable = true;
   };
 
+  # --- Claude Code -----------------------------------------------------------
+  # Paquet nixpkgs (non libre, autorisé par allowUnfree), mis à jour avec
+  # `update`. Pas de `settings` ici : sinon ~/.claude/settings.json devient un
+  # lien en lecture seule et les réglages faits dans Claude Code (/config,
+  # « toujours autoriser ») ne peuvent plus être enregistrés.
+  programs.claude-code.enable = true;
+
   # Même logique que system.stateVersion : ne pas changer après la 1re install.
   home.stateVersion = "26.11";
 
