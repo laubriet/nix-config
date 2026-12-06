@@ -4,30 +4,32 @@
 # =============================================================================
 { pkgs, inputs, ... }:
 
-let
-  # Fenêtre native (WebKitGTK) ; ajouter `liteBuild = true;` pour la variante navigateur.
-  khronos = pkgs.callPackage ../pkgs/khronos.nix { src = inputs.khronos-go; };
-
-  khronosDesktopItem = pkgs.makeDesktopItem {
-    name = "khronos";
-    desktopName = "Khronos";
-    comment = "Mapgears timesheet tracker";
-    icon = "${inputs.khronos-go}/internal/icons/idle.png";
-    # --open : un clic dans le menu affiche la fenêtre, que khronos soit à
-    # lancer ou déjà présent dans la zone de notification.
-    exec = "${khronos}/bin/khronos --open";
-    # app_id Wayland / WM_CLASS de la fenêtre : la regroupe sous cette entrée.
-    startupWMClass = "khronos-go";
-    terminal = false;
-    categories = [ "Office" "Utility" ];
-  };
-in
+# khronos et arcanist (proj.mapgears.com) DÉSACTIVÉS pour le moment. Pour les
+# réactiver : décommenter ce bloc, les paquets plus bas et l'input khronos-go de flake.nix.
+# let
+#   # Fenêtre native (WebKitGTK) ; ajouter `liteBuild = true;` pour la variante navigateur.
+#   khronos = pkgs.callPackage ../pkgs/khronos.nix { src = inputs.khronos-go; };
+#
+#   khronosDesktopItem = pkgs.makeDesktopItem {
+#     name = "khronos";
+#     desktopName = "Khronos";
+#     comment = "Mapgears timesheet tracker";
+#     icon = "${inputs.khronos-go}/internal/icons/idle.png";
+#     # --open : un clic dans le menu affiche la fenêtre, que khronos soit à
+#     # lancer ou déjà présent dans la zone de notification.
+#     exec = "${khronos}/bin/khronos --open";
+#     # app_id Wayland / WM_CLASS de la fenêtre : la regroupe sous cette entrée.
+#     startupWMClass = "khronos-go";
+#     terminal = false;
+#     categories = [ "Office" "Utility" ];
+#   };
+# in
 {
   home.packages = with pkgs; [
-    arcanist            # `arc` (Phabricator)
+    # arcanist          # `arc` (Phabricator) — désactivé
     devenv              # environnements de dev des projets Mapgears
-    khronos
-    khronosDesktopItem
+    # khronos           # désactivé
+    # khronosDesktopItem
 
     teleport            # tsh + Teleport Connect
     bruno

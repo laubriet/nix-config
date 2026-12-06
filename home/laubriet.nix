@@ -6,7 +6,7 @@
 { config, pkgs, ... }:
 
 {
-  imports = [ ./mapgears.nix ];   # outils de travail Mapgears (khronos, Kubernetes, Teleport...)
+  imports = [ ./mapgears.nix ];   # outils de travail Mapgears (Kubernetes, Teleport, devenv...)
 
   home.username = "laubriet";
   home.homeDirectory = "/home/laubriet";
@@ -52,7 +52,8 @@
       user.name = "Lucas Aubriet";
       # TODO: user.email = "...";  (laissé hors du repo public/privé volontairement)
       init.defaultBranch = "main";
-      url."ssh://git@proj.mapgears.com/".insteadOf = "https://proj.mapgears.com/";
+      # Désactivé pour le moment (proj.mapgears.com) :
+      # url."ssh://git@proj.mapgears.com/".insteadOf = "https://proj.mapgears.com/";
     };
   };
 

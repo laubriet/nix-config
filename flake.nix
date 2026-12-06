@@ -46,13 +46,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # DÉSACTIVÉ pour le moment (avec tout ce qui touche proj.mapgears.com).
     # Sources de khronos-go (feuilles de temps Mapgears, dépôt privé) : construit
     # par pkgs/khronos.nix. flake = false : on ne prend que le code source.
     # Accès par la clé SSH de l'utilisateur (git réécrit https -> ssh, voir home/laubriet.nix).
-    khronos-go = {
-      url = "git+https://proj.mapgears.com/diffusion/KHRONOSGO/";
-      flake = false;
-    };
+    # khronos-go = {
+    #   url = "git+https://proj.mapgears.com/diffusion/KHRONOSGO/";
+    #   flake = false;
+    # };
   };
 
   # ---------------------------------------------------------------------------
@@ -83,7 +84,7 @@
           home-manager.useGlobalPkgs = true;    # réutilise nixpkgs du système (et allowUnfree)
           home-manager.useUserPackages = true;  # paquets installés dans /etc/profiles
           home-manager.backupFileExtension = "hm-backup"; # renomme les fichiers existants au lieu d'échouer
-          # Rend les inputs du flake accessibles aux modules home-manager (`inputs.khronos-go`).
+          # Rend les inputs du flake accessibles aux modules home-manager (`inputs.khronos-go`, désactivé pour l'instant).
           home-manager.extraSpecialArgs = { inherit inputs; };
           # Modules home-manager supplémentaires (options programs.nix-index...).
           home-manager.sharedModules = [

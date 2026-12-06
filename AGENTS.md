@@ -27,9 +27,9 @@ hosts/latitude/disko.nix                   partitionnement déclaratif (ESP, LUK
 hosts/latitude/hardware-configuration.nix  PLACEHOLDER, remplacé à l'installation (voir Pièges)
 home/laubriet.nix                          home-manager : paquets perso, git, fish, starship, nix-index,
                                            Ghostty ; importe home/mapgears.nix
-home/mapgears.nix                          home-manager : travail Mapgears (khronos, arcanist, devenv,
+home/mapgears.nix                          home-manager : travail Mapgears (devenv,
                                            helm/k9s/kubectx/argocd, variables Teleport/Jenkins, tshssh)
-pkgs/khronos.nix                           dérivation Go de khronos-go (appelée par home/mapgears.nix)
+pkgs/khronos.nix                           dérivation Go de khronos-go (non utilisée pour l'instant)
 README.md                                  doc humaine + procédure d'installation (Secure Boot, TPM, YubiKey)
 ```
 
@@ -50,7 +50,7 @@ Où mettre quoi :
 | lanzaboote | tag `v1.2.0` (follows nixpkgs) | Secure Boot |
 | stylix | `release-26.11` (follows nixpkgs) | thème unifié |
 | nix-index-database | `main` (follows nixpkgs) | `nix-locate`, comma, command-not-found |
-| khronos-go | Phabricator Mapgears (`flake = false`, privé) | sources de khronos, construit par `pkgs/khronos.nix` |
+| khronos-go | Phabricator Mapgears (`flake = false`, privé) | **en commentaire** : sources de khronos (`pkgs/khronos.nix`) |
 
 `nixos-hardware` garde son propre nixpkgs dans le lock (sert seulement à ses tests, sans effet).
 Modules home-manager partagés : `home-manager.sharedModules` dans `flake.nix` (nix-index-database). Le module HM de Stylix est importé automatiquement par son module NixOS.
@@ -198,6 +198,9 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - Repris de la config d'un collègue, pas encore intégré (attend sops-nix) : jetons `JENKINS_API` et
   `CLICKUP_API_TOKEN`, identité git de travail (`includeIf` avec l'email Mapgears). Input `evbuildnix`
   non repris (URL inconnue).
+- Désactivé (en commentaire) pour le moment : tout ce qui touche `proj.mapgears.com` — input
+  `khronos-go` (`flake.nix`), paquets khronos et arcanist (`home/mapgears.nix`), réécriture git
+  https -> ssh (`home/laubriet.nix`). Décommenter les trois pour réactiver.
 - Palette Stylix définitive et fond d'écran (`stylix.image`).
 - Hibernation automatique (`HandleLidSwitch = "suspend-then-hibernate"`, délai NixOS par défaut 1 h) :
   possible, pas activée.
