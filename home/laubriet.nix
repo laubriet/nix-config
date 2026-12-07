@@ -33,7 +33,7 @@
     gnomeExtensions.clipboard-indicator  # historique du presse-papiers
     gnomeExtensions.tiling-shell         # tuilage des fenêtres par dispositions
     gnomeExtensions.dash-to-dock         # dock permanent (à gauche)
-
+    gnomeExtensions.now-playing-card      # Spotify dans la barre
     # --- CLI de base ---
     htop
     ripgrep
@@ -136,6 +136,7 @@
         tiling-shell.extensionUuid
         dash-to-dock.extensionUuid
         gsconnect.extensionUuid
+        now-playing-card.extensionUuid
       ];
       # Applis épinglées dans le dash, dans l'ordre. Ce sont les noms des
       # fichiers .desktop (`ls /etc/profiles/per-user/laubriet/share/applications`).
