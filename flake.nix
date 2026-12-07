@@ -50,14 +50,14 @@
     # les applis Flathub listées et désinstalle celles retirées de la liste.
     nix-flatpak.url = "github:gmodena/nix-flatpak/v0.8.0";
 
-    # DÉSACTIVÉ pour le moment (avec tout ce qui touche proj.mapgears.com).
     # Sources de khronos-go (feuilles de temps Mapgears, dépôt privé) : construit
     # par pkgs/khronos.nix. flake = false : on ne prend que le code source.
-    # Accès par la clé SSH de l'utilisateur (git réécrit https -> ssh, voir home/laubriet.nix).
-    # khronos-go = {
-    #   url = "git+https://proj.mapgears.com/diffusion/KHRONOSGO/";
-    #   flake = false;
-    # };
+    # Accès par la clé SSH de l'utilisateur. URL ssh directe (et non https + réécriture
+    # git de home/laubriet.nix) : la réécriture n'existe qu'après un switch.
+    khronos-go = {
+      url = "git+ssh://git@proj.mapgears.com/diffusion/KHRONOSGO/";
+      flake = false;
+    };
   };
 
   # ---------------------------------------------------------------------------
@@ -88,7 +88,7 @@
           home-manager.useGlobalPkgs = true;    # réutilise nixpkgs du système (et allowUnfree)
           home-manager.useUserPackages = true;  # paquets installés dans /etc/profiles
           home-manager.backupFileExtension = "hm-backup"; # renomme les fichiers existants au lieu d'échouer
-          # Rend les inputs du flake accessibles aux modules home-manager (`inputs.khronos-go`, désactivé pour l'instant).
+          # Rend les inputs du flake accessibles aux modules home-manager (`inputs.khronos-go`).
           home-manager.extraSpecialArgs = { inherit inputs; };
           # Modules home-manager supplémentaires (options programs.nix-index,
           # services.flatpak.packages...).

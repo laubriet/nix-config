@@ -91,8 +91,8 @@
       user.name = "Lucas Aubriet";
       # TODO: user.email = "...";  (laissé hors du repo public/privé volontairement)
       init.defaultBranch = "main";
-      # Désactivé pour le moment (proj.mapgears.com) :
-      # url."ssh://git@proj.mapgears.com/".insteadOf = "https://proj.mapgears.com/";
+      # Dépôts Phabricator Mapgears : passer par SSH (clé de l'utilisateur) au lieu de https.
+      url."ssh://git@proj.mapgears.com/".insteadOf = "https://proj.mapgears.com/";
     };
   };
 

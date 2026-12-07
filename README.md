@@ -11,8 +11,8 @@ hosts/latitude/configuration.nix           Config système : Secure Boot, résea
 hosts/latitude/disko.nix                   Partitionnement : ESP + LUKS2 + btrfs (sous-volumes, swap/hibernation)
 hosts/latitude/hardware-configuration.nix  Modules noyau/matériel — généré à l'installation (--no-filesystems)
 home/laubriet.nix                          Config utilisateur (home-manager) : paquets, git, fish, Ghostty, réglages GNOME (dconf)
-home/mapgears.nix                          Travail Mapgears : devenv, outils Kubernetes, tshssh (khronos/arcanist en commentaire)
-pkgs/khronos.nix                           Construction de khronos-go (feuilles de temps Mapgears, désactivé)
+home/mapgears.nix                          Travail Mapgears : devenv, outils Kubernetes, tshssh, khronos, arcanist
+pkgs/khronos.nix                           Construction de khronos-go (feuilles de temps Mapgears)
 AGENTS.md                                  Contexte, décisions et pièges pour les agents IA (Claude Code...)
 ```
 

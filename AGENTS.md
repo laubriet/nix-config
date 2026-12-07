@@ -29,7 +29,7 @@ home/laubriet.nix                          home-manager : paquets perso, Flatpak
                                            Ghostty, bureau GNOME (applis, dconf) ; importe home/mapgears.nix
 home/mapgears.nix                          home-manager : travail Mapgears (devenv,
                                            helm/k9s/kubectx/argocd, variables Teleport/Jenkins, tshssh)
-pkgs/khronos.nix                           dérivation Go de khronos-go (non utilisée pour l'instant)
+pkgs/khronos.nix                           dérivation Go de khronos-go (utilisée par home/mapgears.nix)
 README.md                                  doc humaine + procédure d'installation (Secure Boot, TPM, YubiKey)
 ```
 
@@ -51,7 +51,7 @@ Où mettre quoi :
 | stylix | `release-26.11` (follows nixpkgs) | thème unifié |
 | nix-index-database | `main` (follows nixpkgs) | `nix-locate`, comma, command-not-found |
 | nix-flatpak | tag `v0.8.0` | Flatpaks déclaratifs (module home-manager) |
-| khronos-go | Phabricator Mapgears (`flake = false`, privé) | **en commentaire** : sources de khronos (`pkgs/khronos.nix`) |
+| khronos-go | Phabricator Mapgears en `git+ssh` (`flake = false`, privé) | sources de khronos (`pkgs/khronos.nix`) ; accès par la clé SSH de l'utilisateur |
 
 `nixos-hardware` garde son propre nixpkgs dans le lock (sert seulement à ses tests, sans effet).
 Modules home-manager partagés : `home-manager.sharedModules` dans `flake.nix` (nix-index-database, nix-flatpak). Le module HM de Stylix est importé automatiquement par son module NixOS.
@@ -195,6 +195,10 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - **command-not-found** : désactivé de fait (pas de base de canaux avec les flakes). C'est
   nix-index (HM, `programs.nix-index`) qui fournit la suggestion dans fish. Ne pas activer
   `programs.command-not-found`.
+- **Input privé `khronos-go`** : `nix flake lock/update` (et donc `update`) a besoin de la clé SSH
+  ayant accès à `proj.mapgears.com` (agent SSH chargé). L'URL est en `git+ssh` direct : la réécriture
+  git https -> ssh de `home/laubriet.nix` n'existe qu'après un switch. Si les dépendances Go de
+  khronos changent, recalculer `vendorHash` dans `pkgs/khronos.nix`.
 - **Config Ghostty** : validée au build par `ghostty +validate-config` ; une clé invalide fait
   échouer le build HM.
 - **Build complet** : lanzaboote est compilé localement (crates Rust, quelques minutes) ; xwayland
@@ -227,9 +231,6 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - Repris de la config d'un collègue, pas encore intégré (attend sops-nix) : jetons `JENKINS_API` et
   `CLICKUP_API_TOKEN`, identité git de travail (`includeIf` avec l'email Mapgears). Input `evbuildnix`
   non repris (URL inconnue).
-- Désactivé (en commentaire) pour le moment : tout ce qui touche `proj.mapgears.com` — input
-  `khronos-go` (`flake.nix`), paquets khronos et arcanist (`home/mapgears.nix`), réécriture git
-  https -> ssh (`home/laubriet.nix`). Décommenter les trois pour réactiver.
 - Palette Stylix définitive et fond d'écran (`stylix.image`).
 - Hibernation automatique (`HandleLidSwitch = "suspend-then-hibernate"`, délai NixOS par défaut 1 h) :
   possible, pas activée.
