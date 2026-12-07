@@ -27,14 +27,12 @@
     gnome-calculator
     file-roller         # archives (zip, tar...)
     baobab              # analyse de l'espace disque
-    gnome-weather       # Météo (requise par l'extension Weather or Not)
     # Extensions GNOME (activées plus bas dans dconf.settings ; GSConnect est
     # installé par le module système programs.kdeconnect)
     gnomeExtensions.appindicator         # icônes de la barre système (Slack, etc.)
     gnomeExtensions.clipboard-indicator  # historique du presse-papiers
     gnomeExtensions.tiling-shell         # tuilage des fenêtres par dispositions
     gnomeExtensions.dash-to-dock         # dock permanent (à gauche)
-    gnomeExtensions.weather-or-not       # météo dans la barre du haut (via GNOME Météo)
 
     # --- CLI de base ---
     htop
@@ -138,7 +136,6 @@
         tiling-shell.extensionUuid
         dash-to-dock.extensionUuid
         gsconnect.extensionUuid
-        weather-or-not.extensionUuid
       ];
       # Applis épinglées dans le dash, dans l'ordre. Ce sont les noms des
       # fichiers .desktop (`ls /etc/profiles/per-user/laubriet/share/applications`).
