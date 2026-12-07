@@ -27,7 +27,14 @@
     gnome-calculator
     file-roller         # archives (zip, tar...)
     baobab              # analyse de l'espace disque
-    gnomeExtensions.appindicator  # icônes de la barre système (Slack, etc.)
+    gnome-weather       # Météo (requise par l'extension Weather or Not)
+    # Extensions GNOME (activées plus bas dans dconf.settings ; GSConnect est
+    # installé par le module système programs.kdeconnect)
+    gnomeExtensions.appindicator         # icônes de la barre système (Slack, etc.)
+    gnomeExtensions.clipboard-indicator  # historique du presse-papiers
+    gnomeExtensions.tiling-shell         # tuilage des fenêtres par dispositions
+    gnomeExtensions.dash-to-dock         # dock permanent (à gauche)
+    gnomeExtensions.weather-or-not       # météo dans la barre du haut (via GNOME Météo)
 
     # --- CLI de base ---
     htop
@@ -117,22 +124,84 @@
   };
 
   # --- Bureau GNOME : réglages déclarés (dconf) -------------------------------
-  # Seules les clés listées ici sont réécrites à chaque switch (un changement fait
-  # dans Paramètres sur ces clés est perdu). Tout le reste se règle librement
-  # dans Paramètres. Trouver le nom d'une clé : lancer `dconf watch /`, puis
-  # changer le réglage dans l'interface.
+  # Toute la configuration GNOME est déclarée ici. Chaque clé listée est
+  # réécrite à chaque switch : un changement fait dans Paramètres sur ces clés
+  # est perdu au prochain switch -> modifier ici plutôt. Trouver le nom d'une
+  # clé : lancer `dconf watch /`, changer le réglage dans l'interface, puis
+  # recopier la clé ici.
   dconf.settings = {
     "org/gnome/shell" = {
       disable-user-extensions = false;
-      enabled-extensions = [ pkgs.gnomeExtensions.appindicator.extensionUuid ];
+      enabled-extensions = with pkgs.gnomeExtensions; [
+        appindicator.extensionUuid
+        clipboard-indicator.extensionUuid
+        tiling-shell.extensionUuid
+        dash-to-dock.extensionUuid
+        gsconnect.extensionUuid
+        weather-or-not.extensionUuid
+      ];
+      # Applis épinglées dans le dash, dans l'ordre. Ce sont les noms des
+      # fichiers .desktop (`ls /etc/profiles/per-user/laubriet/share/applications`).
+      favorite-apps = [
+        "slack.desktop"
+        "com.mitchellh.ghostty.desktop"
+        "md.obsidian.Obsidian.desktop"
+        "codium.desktop"
+        "chromium-browser.desktop"
+      ];
+    };
+    # Dash to Dock : dock à gauche. Super+1..9 lance toujours les applis épinglées.
+    "org/gnome/shell/extensions/dash-to-dock" = {
+      dock-position = "LEFT";
+      # Libère des raccourcis pris par Dash to Dock, utilisés plus bas :
+      shortcut = [ ];             # Super+Q (afficher le dock) -> fermer la fenêtre
+      app-shift-hotkey-1 = [ ];   # Super+Maj+1..4 (nouvelle fenêtre de l'appli N)
+      app-shift-hotkey-2 = [ ];   #   -> envoyer la fenêtre vers l'espace N
+      app-shift-hotkey-3 = [ ];
+      app-shift-hotkey-4 = [ ];
+    };
+
+    # --- Interface et fenêtres ---
+    "org/gnome/desktop/interface" = {
+      show-battery-percentage = true;       # % de batterie dans la barre du haut
+    };
+    "org/gnome/desktop/wm/preferences" = {
+      button-layout = "appmenu:minimize,maximize,close";
+    };
+    # Corbeille et fichiers temporaires supprimés après 30 jours
+    "org/gnome/desktop/privacy" = {
+      remove-old-trash-files = true;
+      remove-old-temp-files = true;
+      old-files-age = lib.hm.gvariant.mkUint32 30;
+    };
+
+    # --- Raccourcis clavier ---
+    # Super+1..9 = applis épinglées (par défaut), d'où Ctrl+Alt+chiffre pour
+    # changer d'espace de travail et Super+Maj+chiffre pour y envoyer une fenêtre.
+    "org/gnome/desktop/wm/keybindings" = {
+      close = [ "<Super>q" "<Alt>F4" ];
+      # Alt+Tab passe d'une fenêtre à l'autre (et non d'une appli à l'autre)
+      switch-windows = [ "<Alt>Tab" ];
+      switch-windows-backward = [ "<Shift><Alt>Tab" ];
+      switch-applications = [ "<Super>Tab" ];
+      switch-applications-backward = [ "<Shift><Super>Tab" ];
+      switch-to-workspace-1 = [ "<Control><Alt>1" ];
+      switch-to-workspace-2 = [ "<Control><Alt>2" ];
+      switch-to-workspace-3 = [ "<Control><Alt>3" ];
+      switch-to-workspace-4 = [ "<Control><Alt>4" ];
+      move-to-workspace-1 = [ "<Super><Shift>1" ];
+      move-to-workspace-2 = [ "<Super><Shift>2" ];
+      move-to-workspace-3 = [ "<Super><Shift>3" ];
+      move-to-workspace-4 = [ "<Super><Shift>4" ];
     };
     # Disposition clavier de la session (garder cohérent avec
     # services.xserver.xkb.layout, qui ne sert qu'à la console et à GDM).
     "org/gnome/desktop/input-sources" = {
       sources = [ (lib.hm.gvariant.mkTuple [ "xkb" "us" ]) ];
     };
-    # Super+T -> Ghostty
+    # Super+E -> dossier personnel (Nautilus), Super+T -> Ghostty
     "org/gnome/settings-daemon/plugins/media-keys" = {
+      home = [ "<Super>e" ];
       custom-keybindings = [
         "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/"
       ];

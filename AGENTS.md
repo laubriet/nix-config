@@ -115,13 +115,18 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   `services.btrfs.autoScrub` mensuel sur `/`.
 - **GPU** : `hardware.intelgpu.vaapiDriver = "intel-media-driver"` (option de nixos-hardware) ;
   ne pas ajouter les pilotes à la main dans `hardware.graphics.extraPackages`.
-- **Énergie** : power-profiles-daemon + thermald (pas TLP / auto-cpufreq).
+- **Énergie** : power-profiles-daemon + thermald (pas TLP / auto-cpufreq). Service
+  `power-profile-auto` (udev + démarrage + réveil) : secteur = `performance` + turbo,
+  batterie = `power-saver` + `intel_pstate/no_turbo=1`.
 - **Nettoyage Nix** : `programs.nh.clean` (`--keep-since 14d --keep 5`). Ne pas réactiver `nix.gc`
   (conflit avec nh). Abréviations fish : `rebuild` = `nh os switch`, `update` = `nh os switch --update`.
 - **Conteneurs** : Podman (`dockerCompat`, DNS du réseau par défaut) + `podman-compose` à la place
   de Docker. Pas de groupe `docker`. Incus est aussi activé (nécessite nftables).
 - **Wayland** : `NIXOS_OZONE_WL=1` pour les apps Chromium/Electron. Si une app Electron a des
   problèmes d'affichage, c'est le premier suspect.
+  Portail XDG GlobalShortcuts désactivé (`xdg.portal.config.gnome`, valeur `none`) : sinon GNOME
+  demande « Ajouter un raccourci » à chaque focus des apps Electron (Bruno). Ce fichier remplace
+  celui de GNOME : garder les lignes `default` et `Secret` recopiées.
 - **Thème** : Stylix, palette `catppuccin-mocha` (sombre), polices Noto Sans 10 (interface) et
   JetBrainsMono Nerd Font 11 (terminal, requise par les icônes eza/starship). Pas d'image de fond.
 - **Terminal** : Ghostty (module HM, intégration fish), ouvert par Super+T (raccourci déclaré en
@@ -131,8 +136,17 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   `services.gnome.core-apps.enable = false`, `gnome-tour` exclu ; les applis voulues (nautilus,
   loupe, papers, éditeur, calculatrice, file-roller, baobab) sont dans `home.packages`
   (`home/laubriet.nix`), Disques via `programs.gnome-disks`. Extension : appindicator.
-- **Réglages GNOME** : quelques clés seulement dans `dconf.settings` (`home/laubriet.nix`) :
-  extensions activées, disposition clavier, Super+T. Le reste se règle dans Paramètres.
+- **Réglages GNOME** : toute la conf GNOME est déclarée dans `dconf.settings` (`home/laubriet.nix`) :
+  extensions, applis épinglées (`favorite-apps`), boutons de fenêtre, batterie en %, nettoyage
+  corbeille, raccourcis, disposition clavier. Un nouveau réglage s'ajoute là (clé trouvée avec
+  `dconf watch /`), pas seulement dans Paramètres.
+- **Extensions GNOME** : appindicator, clipboard-indicator, tiling-shell, dash-to-dock (à gauche),
+  weather-or-not (requiert `gnome-weather`, aussi dans `home.packages`) ; GSConnect via `programs.kdeconnect` (système, ouvre les ports 1714-1764).
+  Toute extension doit aussi figurer dans `enabled-extensions` (sinon installée mais inactive).
+- **Raccourcis** : Super+1..9 = applis épinglées, Ctrl+Alt+1..4 = changer d'espace de travail,
+  Super+Maj+1..4 = y envoyer la fenêtre, Super+Q = fermer, Super+E = Fichiers, Super+T = Ghostty,
+  Alt+Tab = par fenêtre (Super+Tab = par appli). Dash to Dock prend Super+Q et Super+Maj+N par
+  défaut : ses clés `shortcut` et `app-shift-hotkey-N` sont vidées.
 - **Claude Code** : `programs.claude-code.enable` (HM, paquet nixpkgs) **sans** `settings` : déclarer
   des réglages rendrait `~/.claude/settings.json` en lecture seule.
 - **Dev par projet** : les outils propres à un projet (nodejs, postgresql, gdal...) vont dans un

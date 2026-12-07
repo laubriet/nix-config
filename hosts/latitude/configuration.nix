@@ -84,12 +84,32 @@
   services.gnome.core-apps.enable = false;
   environment.gnome.excludePackages = [ pkgs.gnome-tour ];  # visite guidée au 1er login
   programs.gnome-disks.enable = true;                 # Disques (formatage USB, SMART) : module système
-  # Réglages du bureau : app Paramètres, sauf quelques clés déclarées dans
-  # home/laubriet.nix (dconf.settings).
+  # Réglages du bureau et extensions : déclarés dans home/laubriet.nix (dconf.settings).
+
+  # GSConnect : intégration avec un téléphone Android (notifications, fichiers,
+  # presse-papiers) via l'appli KDE Connect sur le téléphone. Module système car
+  # il ouvre les ports 1714-1764 (TCP/UDP) du pare-feu. L'extension est activée
+  # dans home/laubriet.nix.
+  programs.kdeconnect = {
+    enable = true;
+    package = pkgs.gnomeExtensions.gsconnect;
+  };
 
   # Apps Chromium/Electron (Chromium, VSCodium, Slack, Obsidian...) en Wayland
   # natif au lieu de XWayland : texte net avec mise à l'échelle fractionnaire.
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
+
+  # Portail GlobalShortcuts désactivé : les apps Electron (Bruno...) qui
+  # enregistrent un raccourci global déclenchaient la fenêtre GNOME « Ajouter un
+  # raccourci » à chaque prise de focus. Revers : aucune app ne peut plus avoir de
+  # raccourci global sous Wayland (ex. push-to-talk).
+  # Ce fichier remplace en entier le gnome-portals.conf fourni par GNOME : on
+  # recopie donc ses deux lignes (default, Secret) avant d'ajouter la nôtre.
+  xdg.portal.config.gnome = {
+    default = [ "gnome" "gtk" ];
+    "org.freedesktop.impl.portal.Secret" = [ "oo7-portal" "gnome-keyring" ];
+    "org.freedesktop.impl.portal.GlobalShortcuts" = [ "none" ];
+  };
 
   # --- Thème unifié : Stylix ---------------------------------------------------
   # Une palette + des polices appliquées partout : GTK, Qt, Ghostty, fish, starship,
@@ -129,6 +149,41 @@
   # pilotes ; Iris Xe (Gen12) n'a besoin que de intel-media-driver (iHD).
   hardware.intelgpu.vaapiDriver = "intel-media-driver";
   services.thermald.enable = true;              # gestion thermique Intel (CPU série U)
+
+  # --- Profil d'énergie automatique -----------------------------------------
+  # power-profiles-daemon ne change pas de profil seul au (dé)branchement.
+  # Ce service lit l'état du secteur et applique :
+  #   - secteur  : profil « performance » + Turbo Boost actif
+  #   - batterie : profil « power-saver » + Turbo Boost coupé (gros gain
+  #                d'autonomie sur un CPU série U, au prix des pics de perf)
+  # Lancé au démarrage, au réveil et par udev à chaque (dé)branchement.
+  # Un choix manuel dans le menu GNOME tient jusqu'au prochain (dé)branchement.
+  systemd.services.power-profile-auto = {
+    description = "Profil d'énergie selon l'alimentation (secteur/batterie)";
+    after = [ "power-profiles-daemon.service" ];
+    wants = [ "power-profiles-daemon.service" ];
+    wantedBy = [ "multi-user.target" "post-resume.target" ];
+    serviceConfig.Type = "oneshot";
+    path = [ pkgs.power-profiles-daemon ];
+    script = ''
+      online=0
+      for s in /sys/class/power_supply/*; do
+        if [ "$(cat "$s/type")" = Mains ] && [ "$(cat "$s/online")" = 1 ]; then
+          online=1
+        fi
+      done
+      if [ "$online" = 1 ]; then
+        echo 0 > /sys/devices/system/cpu/intel_pstate/no_turbo
+        powerprofilesctl set performance
+      else
+        echo 1 > /sys/devices/system/cpu/intel_pstate/no_turbo
+        powerprofilesctl set power-saver
+      fi
+    '';
+  };
+  services.udev.extraRules = ''
+    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ACTION=="change", RUN+="${pkgs.systemd}/bin/systemctl start --no-block power-profile-auto.service"
+  '';
 
   # YubiKey : pcscd pour PIV/OpenPGP/OATH (ykman, Yubico Authenticator) ;
   # FIDO2/U2F fonctionne sans config (règles udev systemd).
