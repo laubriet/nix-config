@@ -11,8 +11,8 @@ contexte, les conventions et les pièges déjà rencontrés.
 - Hôte unique `latitude` (`nixosConfigurations.latitude`), utilisateur unique `laubriet`, shell fish.
 - Bureau **GNOME** (Wayland, GDM, XWayland pour les applis X11).
 - Usage : dev + ops (Go, Python, Kubernetes, OpenTofu, Teleport), géomatique, YubiKey (2 clés).
-- **NixOS n'est pas encore installé.** La machine tourne sous Ubuntu 26.04 avec Nix installé :
-  on peut évaluer et construire, mais **pas** `nixos-rebuild switch` / `nh os switch`.
+- **NixOS est installé** (26.11) sur la machine : on peut évaluer, construire et appliquer
+  (`nh os switch`, abréviation fish `rebuild`). Ne lancer un switch que sur demande du propriétaire.
 - Le propriétaire écrit en français : répondre, commenter et documenter en **français**.
 
 ## Structure
@@ -24,7 +24,7 @@ hosts/latitude/configuration.nix           système : boot/Secure Boot, zram, bt
                                            réseau, locale, GNOME, Stylix, son, YubiKey, utilisateur,
                                            nix-ld, podman, incus, nix, nh
 hosts/latitude/disko.nix                   partitionnement déclaratif (ESP, LUKS2, btrfs, swapfile)
-hosts/latitude/hardware-configuration.nix  PLACEHOLDER, remplacé à l'installation (voir Pièges)
+hosts/latitude/hardware-configuration.nix  généré à l'installation (--no-filesystems, voir Pièges)
 home/laubriet.nix                          home-manager : paquets perso, git, fish, starship, nix-index,
                                            Ghostty, bureau GNOME (applis, dconf) ; importe home/mapgears.nix
 home/mapgears.nix                          home-manager : travail Mapgears (devenv,
@@ -155,8 +155,8 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 
 ## Pièges connus
 
-- **`hardware-configuration.nix` est factice** et sera remplacé par celui généré avec
-  `nixos-generate-config --no-filesystems`. Il ne doit **jamais** contenir `fileSystems`,
+- **`hardware-configuration.nix`** a été généré avec `nixos-generate-config --no-filesystems`.
+  S'il est régénéré, garder `--no-filesystems` : il ne doit **jamais** contenir `fileSystems`,
   `boot.initrd.luks` ni `swapDevices` : disko les génère depuis `disko.nix` (doublon = conflit).
 - **disko après l'installation** : modifier `disko.nix` ne reformate rien, seuls les montages
   changent. Un nouveau sous-volume doit aussi être créé à la main (`btrfs subvolume create`).

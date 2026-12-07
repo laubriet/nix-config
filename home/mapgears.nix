@@ -53,6 +53,11 @@
     JENKINS_USER = "laubriet";
   };
 
+  xdg.autostart = {
+    enable = true;
+    entries = [ "${pkgs.slack}/share/applications/slack.desktop" ];
+  };
+  
   # `tshssh` : choisir un serveur Teleport avec fzf, puis s'y connecter.
   programs.fish.functions.tshssh = ''
     set -l nodes (command tsh --proxy=tsh1.mapgears.com ls --format=names)

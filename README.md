@@ -9,7 +9,7 @@ flake.nix                                  Point d'entrée : dépendances (input
 flake.lock                                 Versions exactes figées des inputs (généré, à committer)
 hosts/latitude/configuration.nix           Config système : Secure Boot, réseau, GNOME, thème, son, utilisateur, podman...
 hosts/latitude/disko.nix                   Partitionnement : ESP + LUKS2 + btrfs (sous-volumes, swap/hibernation)
-hosts/latitude/hardware-configuration.nix  Modules noyau/matériel — PLACEHOLDER, généré à l'installation (--no-filesystems)
+hosts/latitude/hardware-configuration.nix  Modules noyau/matériel — généré à l'installation (--no-filesystems)
 home/laubriet.nix                          Config utilisateur (home-manager) : paquets, git, fish, Ghostty, réglages GNOME (dconf)
 home/mapgears.nix                          Travail Mapgears : devenv, outils Kubernetes, tshssh (khronos/arcanist en commentaire)
 pkgs/khronos.nix                           Construction de khronos-go (feuilles de temps Mapgears, désactivé)
