@@ -14,7 +14,7 @@
   # Paquets de l'utilisateur. Chercher un nom : https://search.nixos.org/packages
   home.packages = with pkgs; [
     # --- Applications graphiques ---
-    spotify
+    # (Spotify et Zen Browser : Flatpak, voir services.flatpak plus bas)
     obsidian
     vscodium
     chromium
@@ -59,6 +59,26 @@
     # --- YubiKey ---
     yubikey-manager     # ykman (CLI)
   ];
+
+  # --- Flatpak (nix-flatpak) -------------------------------------------------
+  # Applis Flathub déclarées ici, installées pour l'utilisateur (`flatpak --user`)
+  # par le service flatpak-managed-install à chaque switch. Retirer une appli de
+  # la liste la désinstalle. Les Flatpaks installés à la main hors de cette liste
+  # sont laissés tranquilles (uninstallUnmanaged = false par défaut).
+  # Le remote flathub est ajouté automatiquement. Trouver un identifiant :
+  # https://flathub.org ou `flatpak search <nom>`.
+  # Flatpak lui-même est activé côté système (services.flatpak.enable).
+  services.flatpak = {
+    packages = [
+      "com.spotify.Client"     # Spotify
+      "app.zen_browser.zen"    # Zen Browser
+    ];
+    # Sans ça, les Flatpaks ne sont jamais mis à jour (nh os switch ne le fait pas).
+    update.auto = {
+      enable = true;
+      onCalendar = "weekly";
+    };
+  };
 
   # --- Git -------------------------------------------------------------------
   programs.git = {

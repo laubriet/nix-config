@@ -110,8 +110,9 @@ un fichier swap de 40 Go pour l'hibernation). Pas besoin de l'installeur graphiq
    reboot
    ```
 5. Au premier boot (mot de passe LUKS demandé) : committer et pousser le nouveau
-   `hardware-configuration.nix`, puis ajouter Flathub pour Zen Browser :
-   `flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`
+   `hardware-configuration.nix`. Les Flatpaks (Zen Browser, Spotify) s'installent
+   seuls depuis Flathub à l'ouverture de session (nix-flatpak, `home/laubriet.nix`) ;
+   suivre l'avancement : `journalctl --user -u flatpak-managed-install -f`.
 
 ### 3. Secure Boot (lanzaboote)
 

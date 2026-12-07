@@ -25,7 +25,7 @@ hosts/latitude/configuration.nix           système : boot/Secure Boot, zram, bt
                                            nix-ld, podman, incus, nix, nh
 hosts/latitude/disko.nix                   partitionnement déclaratif (ESP, LUKS2, btrfs, swapfile)
 hosts/latitude/hardware-configuration.nix  généré à l'installation (--no-filesystems, voir Pièges)
-home/laubriet.nix                          home-manager : paquets perso, git, fish, starship, nix-index,
+home/laubriet.nix                          home-manager : paquets perso, Flatpaks, git, fish, starship, nix-index,
                                            Ghostty, bureau GNOME (applis, dconf) ; importe home/mapgears.nix
 home/mapgears.nix                          home-manager : travail Mapgears (devenv,
                                            helm/k9s/kubectx/argocd, variables Teleport/Jenkins, tshssh)
@@ -50,10 +50,11 @@ Où mettre quoi :
 | lanzaboote | tag `v1.2.0` (follows nixpkgs) | Secure Boot |
 | stylix | `release-26.11` (follows nixpkgs) | thème unifié |
 | nix-index-database | `main` (follows nixpkgs) | `nix-locate`, comma, command-not-found |
+| nix-flatpak | tag `v0.8.0` | Flatpaks déclaratifs (module home-manager) |
 | khronos-go | Phabricator Mapgears (`flake = false`, privé) | **en commentaire** : sources de khronos (`pkgs/khronos.nix`) |
 
 `nixos-hardware` garde son propre nixpkgs dans le lock (sert seulement à ses tests, sans effet).
-Modules home-manager partagés : `home-manager.sharedModules` dans `flake.nix` (nix-index-database). Le module HM de Stylix est importé automatiquement par son module NixOS.
+Modules home-manager partagés : `home-manager.sharedModules` dans `flake.nix` (nix-index-database, nix-flatpak). Le module HM de Stylix est importé automatiquement par son module NixOS.
 Les inputs sont passés aux modules home-manager par `home-manager.extraSpecialArgs` (`inputs`).
 
 ## Vérifier un changement
@@ -151,7 +152,11 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   des réglages rendrait `~/.claude/settings.json` en lecture seule.
 - **Dev par projet** : les outils propres à un projet (nodejs, postgresql, gdal...) vont dans un
   `devShell` du projet chargé par direnv/nix-direnv, pas dans la config globale.
-- **Navigateur** : Firefox (module système) + Chromium ; Zen Browser via Flatpak (Flathub ajouté à la main).
+- **Navigateur** : Firefox (module système) + Chromium ; Zen Browser via Flatpak.
+- **Flatpak** : déclaratif avec nix-flatpak (module HM) : `services.flatpak.packages` dans
+  `home/laubriet.nix` (installation `--user`, remote flathub ajouté par le module, mise à jour
+  auto hebdomadaire). Spotify et Zen passent par là. `uninstallUnmanaged` reste à `false`
+  (ne pas supprimer les Flatpaks installés à la main). `services.flatpak.enable` reste côté système.
 
 ## Pièges connus
 

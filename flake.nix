@@ -46,6 +46,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Flatpaks déclaratifs : services.flatpak.packages (home/laubriet.nix) installe
+    # les applis Flathub listées et désinstalle celles retirées de la liste.
+    nix-flatpak.url = "github:gmodena/nix-flatpak/v0.8.0";
+
     # DÉSACTIVÉ pour le moment (avec tout ce qui touche proj.mapgears.com).
     # Sources de khronos-go (feuilles de temps Mapgears, dépôt privé) : construit
     # par pkgs/khronos.nix. flake = false : on ne prend que le code source.
@@ -60,7 +64,7 @@
   # OUTPUTS : ce que le flake produit. Ici, une machine NixOS nommée "latitude".
   # On la construit avec : sudo nixos-rebuild switch --flake .#latitude
   # ---------------------------------------------------------------------------
-  outputs = { self, nixpkgs, home-manager, nixos-hardware, disko, lanzaboote, stylix, nix-index-database, ... }@inputs: {
+  outputs = { self, nixpkgs, home-manager, nixos-hardware, disko, lanzaboote, stylix, nix-index-database, nix-flatpak, ... }@inputs: {
     nixosConfigurations.latitude = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
@@ -86,9 +90,11 @@
           home-manager.backupFileExtension = "hm-backup"; # renomme les fichiers existants au lieu d'échouer
           # Rend les inputs du flake accessibles aux modules home-manager (`inputs.khronos-go`, désactivé pour l'instant).
           home-manager.extraSpecialArgs = { inherit inputs; };
-          # Modules home-manager supplémentaires (options programs.nix-index...).
+          # Modules home-manager supplémentaires (options programs.nix-index,
+          # services.flatpak.packages...).
           home-manager.sharedModules = [
             nix-index-database.homeModules.nix-index
+            nix-flatpak.homeManagerModules.nix-flatpak
           ];
           home-manager.users.laubriet = import ./home/laubriet.nix;
         }

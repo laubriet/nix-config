@@ -204,7 +204,7 @@
   programs.wireshark.enable = true;
   programs.wireshark.package = pkgs.wireshark;  # version GUI
 
-  services.flatpak.enable = true;               # Zen Browser, etc. via Flathub
+  services.flatpak.enable = true;               # applis déclarées dans home/laubriet.nix (nix-flatpak)
 
   # nix-ld : permet de lancer des binaires précompilés pour Linux "classique"
   # (extensions VSCodium, Python de uv, outils téléchargés...) qui cherchent
@@ -233,7 +233,7 @@
   ];
 
   # --- Nix lui-même -----------------------------------------------------------
-  nixpkgs.config.allowUnfree = true;            # Spotify, Slack, Obsidian...
+  nixpkgs.config.allowUnfree = true;            # Slack, Obsidian...
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;                 # déduplique /nix/store
