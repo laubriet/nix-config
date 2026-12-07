@@ -89,11 +89,21 @@
     enable = true;
     settings = {
       user.name = "Lucas Aubriet";
-      # TODO: user.email = "...";  (laissé hors du repo public/privé volontairement)
       init.defaultBranch = "main";
       # Dépôts Phabricator Mapgears : passer par SSH (clé de l'utilisateur) au lieu de https.
       url."ssh://git@proj.mapgears.com/".insteadOf = "https://proj.mapgears.com/";
     };
+    # Emails hors du repo (public) : écrits à la main dans des fichiers locaux non
+    # versionnés (voir README). Un fichier absent est ignoré par git sans erreur.
+    includes = [
+      { path = "~/.config/git/identity"; }   # email perso, par défaut
+      # Dépôts Mapgears (remote sur proj.mapgears.com, ssh ou https) : email de travail.
+      # Placés après : la dernière valeur lue l'emporte.
+      { path = "~/.config/git/identity-mapgears";
+        condition = "hasconfig:remote.*.url:ssh://git@proj.mapgears.com/**"; }
+      { path = "~/.config/git/identity-mapgears";
+        condition = "hasconfig:remote.*.url:https://proj.mapgears.com/**"; }
+    ];
   };
 
   # --- Shell : fish + starship -----------------------------------------------

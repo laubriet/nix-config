@@ -152,6 +152,9 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   des réglages rendrait `~/.claude/settings.json` en lecture seule.
 - **Dev par projet** : les outils propres à un projet (nodejs, postgresql, gdal...) vont dans un
   `devShell` du projet chargé par direnv/nix-direnv, pas dans la config globale.
+- **Identité git** : `user.name` dans `programs.git.settings` ; les emails sont hors du repo, dans
+  `~/.config/git/identity` (perso) et `~/.config/git/identity-mapgears` (inclus si un remote pointe
+  vers `proj.mapgears.com`), créés à la main (README). Ne pas mettre d'email dans le repo.
 - **Navigateur** : Firefox (module système) + Chromium ; Zen Browser via Flatpak.
 - **Flatpak** : déclaratif avec nix-flatpak (module HM) : `services.flatpak.packages` dans
   `home/laubriet.nix` (installation `--user`, remote flathub ajouté par le module, mise à jour
@@ -218,8 +221,8 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - Sections séparées par `# --- Titre ----...` ; aligner les commentaires de fin de ligne quand c'est lisible.
 - Pas de nouveau fichier ou module sans raison : la config tient en 2 fichiers par choix.
   Si un fichier grossit trop, découper en modules importés (`imports = [ ./x.nix ];`) et les `git add`.
-- Ne pas mettre de secrets ni l'email dans le repo (dépôt GitHub `laubriet/nix-config`). L'email git
-  est un TODO, à gérer plus tard (sops-nix envisagé).
+- Ne pas mettre de secrets ni l'email dans le repo (dépôt GitHub `laubriet/nix-config`) ; les emails
+  git sont dans des fichiers locaux (voir Identité git).
 - Ne pas committer ni pousser sans demande explicite. Mettre à jour le README quand une
   commande quotidienne ou une étape d'installation change.
 - `system.stateVersion` et `home.stateVersion` = `26.11` : ne jamais les changer.
@@ -227,9 +230,9 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 
 ## TODO / pistes non faites
 
-- Email git (`home/laubriet.nix`), disposition clavier `us` ou `ca`.
+- Disposition clavier `us` ou `ca`.
 - Repris de la config d'un collègue, pas encore intégré (attend sops-nix) : jetons `JENKINS_API` et
-  `CLICKUP_API_TOKEN`, identité git de travail (`includeIf` avec l'email Mapgears). Input `evbuildnix`
+  `CLICKUP_API_TOKEN`. Input `evbuildnix`
   non repris (URL inconnue).
 - Palette Stylix définitive et fond d'écran (`stylix.image`).
 - Hibernation automatique (`HandleLidSwitch = "suspend-then-hibernate"`, délai NixOS par défaut 1 h) :

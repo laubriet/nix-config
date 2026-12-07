@@ -179,8 +179,16 @@ systemctl hibernate                        # hibernation
 Mises à jour BIOS par `fwupd` : avec nos propres clés Secure Boot, elles peuvent échouer. Désactiver
 Secure Boot le temps de la mise à jour, ou flasher depuis le BIOS (F12 -> BIOS Flash Update).
 
+Identité git : l'email n'est pas dans le repo. Le créer une fois à la main (fichiers inclus par
+`programs.git.includes` dans `home/laubriet.nix`) :
+
+```bash
+git config -f ~/.config/git/identity           user.email <email perso>
+git config -f ~/.config/git/identity-mapgears  user.email <email Mapgears>   # dépôts proj.mapgears.com
+git config user.email                          # vérifier dans un dépôt
+```
+
 ## TODO
 
-- Email git dans `home/laubriet.nix`
 - Disposition clavier (`us` ou `ca`) dans `configuration.nix`
 - Thème : palette Stylix (`stylix.base16Scheme`) et fond d'écran (`stylix.image`) dans `configuration.nix`
