@@ -170,6 +170,7 @@
         "md.obsidian.Obsidian.desktop"
         "codium.desktop"
         "chromium-browser.desktop"
+        "com.spotify.Client.desktop"   # Flatpak
       ];
     };
     # Dash to Dock : dock à gauche. Super+1..9 lance toujours les applis épinglées.
