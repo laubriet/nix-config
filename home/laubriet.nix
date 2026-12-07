@@ -73,6 +73,10 @@
       "com.spotify.Client"     # Spotify
       "app.zen_browser.zen"    # Zen Browser
     ];
+    # Spotify (CEF/Chromium) en Wayland natif dessine lui-même un cadre de
+    # fenêtre générique (bordures moches). Sans socket Wayland, il passe par
+    # XWayland et GNOME (mutter) dessine la vraie barre de titre Adwaita.
+    overrides."com.spotify.Client".Context.sockets = [ "x11" "!wayland" "!fallback-x11" ];
     # Sans ça, les Flatpaks ne sont jamais mis à jour (nh os switch ne le fait pas).
     update.auto = {
       enable = true;
@@ -177,6 +181,15 @@
       app-shift-hotkey-2 = [ ];   #   -> envoyer la fenêtre vers l'espace N
       app-shift-hotkey-3 = [ ];
       app-shift-hotkey-4 = [ ];
+    };
+    # Now Playing Card (Spotify dans la barre) : seules les valeurs qui
+    # diffèrent du défaut (schéma org.gnome.shell.extensions.nowplaying).
+    "org/gnome/shell/extensions/nowplaying" = {
+      cover-size = "large";          # pochette d'album en grand
+      equalizer-style = "rainbow";   # icône de l'égaliseur multicolore
+      show-spectrum = true;          # analyseur de spectre dans la carte
+      spectrum-shape = "ribbon";     # spectre en ruban
+      spectrum-text = "title";       # titre du morceau à côté du spectre
     };
 
     # --- Interface et fenêtres ---
