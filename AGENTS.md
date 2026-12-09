@@ -157,6 +157,9 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   (Caps ' e -> é). Déclaré dans dconf (`xkb-options`, session) et `services.xserver.xkb.options` (GDM).
 - **Claude Code** : `programs.claude-code.enable` (HM, paquet nixpkgs) **sans** `settings` : déclarer
   des réglages rendrait `~/.claude/settings.json` en lecture seule.
+  Les commandes `tsh` demandent toujours une confirmation (règle `ask` + hook `PreToolUse`
+  qui attrape `tsh` dans `bash -c`, pipes...) : fusionnées dans `settings.json` par
+  `home.activation.claudeAskTsh` (`home/mapgears.nix`), le reste du fichier reste libre.
 - **Dev par projet** : les outils propres à un projet (nodejs, postgresql, gdal...) vont dans un
   `devShell` du projet chargé par direnv/nix-direnv, pas dans la config globale.
 - **Identité git** : `user.name` dans `programs.git.settings` ; les emails sont hors du repo, dans

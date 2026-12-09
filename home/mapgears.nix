@@ -2,7 +2,7 @@
 # Outils et réglages de travail Mapgears (module home-manager, importé par
 # home/laubriet.nix). Teleport, kubectl et jq sont déjà dans home/laubriet.nix.
 # =============================================================================
-{ pkgs, inputs, ... }:
+{ pkgs, lib, inputs, ... }:
 
 let
   # Fenêtre native (WebKitGTK) ; ajouter `liteBuild = true;` pour la variante navigateur.
@@ -31,6 +31,18 @@ let
     exec = "${khronos}/bin/khronos";
     terminal = false;
   };
+
+  # Claude Code : toute commande tsh (Teleport, accès aux serveurs) demande une
+  # confirmation, même en mode auto (une règle « ask » passe avant « allow »).
+  claudeAskPatterns = [ "Bash(tsh)" "Bash(tsh *)" ];
+  # La règle ne voit que le début de la commande : ce hook attrape tsh partout
+  # (bash -c, nix-shell --run, pipes...). Recherche par mot : `echo tsh` demande
+  # aussi, ça ne coûte qu'une confirmation de plus.
+  claudeAskTshHook = pkgs.writeShellScript "claude-ask-tsh" ''
+    if ${pkgs.jq}/bin/jq -r '.tool_input.command // ""' | ${pkgs.gnugrep}/bin/grep -qw tsh; then
+      echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"commande tsh : toujours demander"}}'
+    fi
+  '';
 in
 {
   home.packages = with pkgs; [
@@ -99,6 +111,23 @@ in
     # (`set` tolère un glob sans correspondance, les autres commandes échoueraient.)
     set -l __kubeconfigs ~/.kube/config ~/.kube/*.yaml ~/.kube/*.yml
     set -gx KUBECONFIG (string join : $__kubeconfigs)
+  '';
+
+  # Fusionne règles et hook dans ~/.claude/settings.json à chaque switch, sans
+  # toucher au reste : le fichier reste modifiable par Claude Code (pas de
+  # programs.claude-code.settings, voir home/laubriet.nix). L'ancien hook (chemin
+  # du store d'une génération précédente) est retiré avant d'ajouter le nouveau.
+  home.activation.claudeAskTsh = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    settings="$HOME/.claude/settings.json"
+    run mkdir -p "$HOME/.claude"
+    [ -f "$settings" ] || run sh -c 'echo "{}" > "$1"' _ "$settings"
+    ${pkgs.jq}/bin/jq \
+      --argjson ask '${builtins.toJSON claudeAskPatterns}' \
+      '.permissions.ask = ((.permissions.ask // []) + $ask | unique)
+       | .hooks.PreToolUse = ([(.hooks.PreToolUse // [])[] | select(tostring | test("claude-ask-tsh") | not)]
+           + [{matcher: "Bash", hooks: [{type: "command", command: "${claudeAskTshHook}"}]}])' \
+      "$settings" > "$settings.tmp"
+    if cmp -s "$settings" "$settings.tmp"; then rm "$settings.tmp"; else run mv "$settings.tmp" "$settings"; fi
   '';
 
   # Pas repris de la config d'origine (à faire avec sops-nix) :
