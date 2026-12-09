@@ -166,7 +166,8 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   en lecture seule, alors que Slack, Bruno et Claude Code y enregistrent leurs liens.
 - **Flatpak** : déclaratif avec nix-flatpak (module HM) : `services.flatpak.packages` dans
   `home/laubriet.nix` (installation `--user`, remote flathub ajouté par le module, mise à jour
-  auto hebdomadaire). Spotify et Zen passent par là. `uninstallUnmanaged` reste à `false`
+  auto hebdomadaire). Spotify, Zen et Obsidian passent par là (Obsidian : le paquet nixpkgs
+  tourne sur l'Electron de nixpkgs et plante au démarrage, voir le commentaire). `uninstallUnmanaged` reste à `false`
   (ne pas supprimer les Flatpaks installés à la main). `services.flatpak.enable` reste côté système.
 
 ## Pièges connus

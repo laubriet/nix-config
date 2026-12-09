@@ -96,7 +96,7 @@
     package = pkgs.gnomeExtensions.gsconnect;
   };
 
-  # Apps Chromium/Electron (Chromium, VSCodium, Slack, Obsidian...) en Wayland
+  # Apps Chromium/Electron (Chromium, VSCodium, Slack...) en Wayland
   # natif au lieu de XWayland : texte net avec mise à l'échelle fractionnaire.
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
@@ -238,7 +238,7 @@
   ];
 
   # --- Nix lui-même -----------------------------------------------------------
-  nixpkgs.config.allowUnfree = true;            # Slack, Obsidian...
+  nixpkgs.config.allowUnfree = true;            # Slack...
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;                 # déduplique /nix/store

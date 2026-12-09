@@ -14,8 +14,7 @@
   # Paquets de l'utilisateur. Chercher un nom : https://search.nixos.org/packages
   home.packages = with pkgs; [
     # --- Applications graphiques ---
-    # (Spotify et Zen Browser : Flatpak, voir services.flatpak plus bas)
-    obsidian
+    # (Obsidian, Spotify et Zen Browser : Flatpak, voir services.flatpak plus bas)
     vscodium
     ungoogled-chromium
 
@@ -72,6 +71,10 @@
     packages = [
       "com.spotify.Client"     # Spotify
       "app.zen_browser.zen"    # Zen Browser
+      # Obsidian : Flatpak et non nixpkgs. Le paquet nixpkgs lance Obsidian avec
+      # l'Electron de nixpkgs (45), plus récent que celui qu'il embarque : erreur
+      # au démarrage (« reading 'origin' », main.js). Config : ~/.var/app/md.obsidian.Obsidian.
+      "md.obsidian.Obsidian"
     ];
     # Spotify (CEF/Chromium) en Wayland natif dessine lui-même un cadre de
     # fenêtre générique (bordures moches). Sans socket Wayland, il passe par
