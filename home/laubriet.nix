@@ -161,6 +161,13 @@
     };
   };
 
+  # --- Applis au démarrage de session ----------------------------------------
+  # Fichiers .desktop copiés dans ~/.config/autostart. La liste est fusionnée
+  # avec celle de home/mapgears.nix (Slack, khronos).
+  xdg.autostart.entries = [
+    "${pkgs.ungoogled-chromium}/share/applications/chromium-browser.desktop"
+  ];
+
   # --- Bureau GNOME : réglages déclarés (dconf) -------------------------------
   # Toute la configuration GNOME est déclarée ici. Chaque clé listée est
   # réécrite à chaque switch : un changement fait dans Paramètres sur ces clés

@@ -21,6 +21,16 @@ let
     terminal = false;
     categories = [ "Office" "Utility" ];
   };
+
+  # Lancement à l'ouverture de session : sans --open, khronos démarre dans la
+  # zone de notification sans afficher sa fenêtre. Fichier à part (pas dans home.packages).
+  khronosAutostart = pkgs.makeDesktopItem {
+    name = "khronos-autostart";
+    desktopName = "Khronos";
+    icon = "${inputs.khronos-go}/internal/icons/idle.png";
+    exec = "${khronos}/bin/khronos";
+    terminal = false;
+  };
 in
 {
   home.packages = with pkgs; [
@@ -51,11 +61,15 @@ in
     JENKINS_USER = "laubriet";
   };
 
+  # Applis lancées à l'ouverture de session (voir aussi home/laubriet.nix).
   xdg.autostart = {
     enable = true;
-    entries = [ "${pkgs.slack}/share/applications/slack.desktop" ];
+    entries = [
+      "${pkgs.slack}/share/applications/slack.desktop"
+      "${khronosAutostart}/share/applications/khronos-autostart.desktop"
+    ];
   };
-  
+
   # `tshssh` : choisir un serveur Teleport avec fzf, puis s'y connecter.
   programs.fish.functions.tshssh = ''
     set -l nodes (command tsh --proxy=tsh1.mapgears.com ls --format=names)
