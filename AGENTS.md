@@ -123,6 +123,9 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   (conflit avec nh). Abréviations fish : `rebuild` = `nh os switch`, `update` = `nh os switch --update`.
 - **Conteneurs** : Podman (`dockerCompat`, DNS du réseau par défaut) + `podman-compose` à la place
   de Docker. Pas de groupe `docker`. Incus est aussi activé (nécessite nftables).
+  Noms d'image courts -> `docker.io` (`registries.settings.unqualified-search-registries` ;
+  `registries.search` est supprimée en 26.11). Identifiants des registres dans
+  `~/.config/containers/auth.json` (`REGISTRY_AUTH_FILE`, `home/laubriet.nix`) pour survivre au reboot.
 - **Wayland** : `NIXOS_OZONE_WL=1` pour les apps Chromium/Electron. Si une app Electron a des
   problèmes d'affichage, c'est le premier suspect.
   Portail XDG GlobalShortcuts désactivé (`xdg.portal.config.gnome`, valeur `none`) : sinon GNOME
@@ -148,6 +151,8 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   Super+Maj+1..4 = y envoyer la fenêtre, Super+Q = fermer, Super+E = Fichiers, Super+T = Ghostty,
   Alt+Tab = par fenêtre (Super+Tab = par appli). Dash to Dock prend Super+Q et Super+Maj+N par
   défaut : ses clés `shortcut` et `app-shift-hotkey-N` sont vidées.
+- **Clavier** : QWERTY `us`, Caps Lock = touche Compose (`compose:caps`) pour les accents
+  (Caps ' e -> é). Déclaré dans dconf (`xkb-options`, session) et `services.xserver.xkb.options` (GDM).
 - **Claude Code** : `programs.claude-code.enable` (HM, paquet nixpkgs) **sans** `settings` : déclarer
   des réglages rendrait `~/.claude/settings.json` en lecture seule.
 - **Dev par projet** : les outils propres à un projet (nodejs, postgresql, gdal...) vont dans un
@@ -155,7 +160,10 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - **Identité git** : `user.name` dans `programs.git.settings` ; les emails sont hors du repo, dans
   `~/.config/git/identity` (perso) et `~/.config/git/identity-mapgears` (inclus si un remote pointe
   vers `proj.mapgears.com`), créés à la main (README). Ne pas mettre d'email dans le repo.
-- **Navigateur** : Firefox (module système) + Chromium ; Zen Browser via Flatpak.
+- **Navigateur** : ungoogled-chromium (par défaut) + Firefox (module système) ; Zen Browser via Flatpak.
+  Le navigateur par défaut est réglé à la main (`xdg-settings set default-web-browser
+  chromium-browser.desktop`), pas par `xdg.mimeApps` : ce module rendrait `~/.config/mimeapps.list`
+  en lecture seule, alors que Slack, Bruno et Claude Code y enregistrent leurs liens.
 - **Flatpak** : déclaratif avec nix-flatpak (module HM) : `services.flatpak.packages` dans
   `home/laubriet.nix` (installation `--user`, remote flathub ajouté par le module, mise à jour
   auto hebdomadaire). Spotify et Zen passent par là. `uninstallUnmanaged` reste à `false`
@@ -230,7 +238,6 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 
 ## TODO / pistes non faites
 
-- Disposition clavier `us` ou `ca`.
 - Repris de la config d'un collègue, pas encore intégré (attend sops-nix) : jetons `JENKINS_API` et
   `CLICKUP_API_TOKEN`. Input `evbuildnix`
   non repris (URL inconnue).

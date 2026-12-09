@@ -17,7 +17,7 @@
     # (Spotify et Zen Browser : Flatpak, voir services.flatpak plus bas)
     obsidian
     vscodium
-    chromium
+    ungoogled-chromium
 
     # --- Bureau GNOME (installation minimale, voir configuration.nix) ---
     nautilus            # Fichiers
@@ -143,6 +143,12 @@
   programs.nix-index.enable = true;
   programs.nix-index-database.comma.enable = true;
 
+  # --- Conteneurs (Podman) ---------------------------------------------------
+  # `podman login` (et `docker login`) écrit par défaut dans /run/user/<uid>,
+  # vidé au redémarrage. Ce fichier persistant garde les connexions aux
+  # registres (hors du repo, droits 600, mots de passe en base64).
+  home.sessionVariables.REGISTRY_AUTH_FILE = "${config.xdg.configHome}/containers/auth.json";
+
   # --- Terminal : Ghostty ----------------------------------------------------
   # Couleurs et police fournies par Stylix. Doc : https://ghostty.org/docs/config
   programs.ghostty = {
@@ -240,6 +246,9 @@
     # services.xserver.xkb.layout, qui ne sert qu'à la console et à GDM).
     "org/gnome/desktop/input-sources" = {
       sources = [ (lib.hm.gvariant.mkTuple [ "xkb" "us" ]) ];
+      # Caps Lock = touche Compose pour les accents : Caps ' e -> é, Caps ` a -> à,
+      # Caps ^ e -> ê, Caps " e -> ë, Caps , c -> ç, Caps < < -> «, Caps o e -> œ.
+      xkb-options = [ "compose:caps" ];
     };
     # Super+E -> dossier personnel (Nautilus), Super+T -> Ghostty
     "org/gnome/settings-daemon/plugins/media-keys" = {

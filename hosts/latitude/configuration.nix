@@ -71,6 +71,7 @@
   };
   # Disposition clavier (X11/Wayland + console). Changer en "ca" pour canadien-français.
   services.xserver.xkb.layout = "us";
+  services.xserver.xkb.options = "compose:caps";  # Caps Lock = Compose (accents), cf. dconf
   console.useXkbConfig = true;
 
   # --- Bureau : GNOME ---------------------------------------------------------
@@ -219,6 +220,10 @@
     dockerCompat = true;                        # `docker ...` -> podman
     defaultNetwork.settings.dns_enabled = true; # résolution des noms entre conteneurs (compose)
   };
+  # Registre utilisé pour les noms d'image courts (`podman pull nginx`) : sans
+  # cette liste, podman refuse (« no unqualified-search-registries »).
+  # Écrit dans un fichier de /etc/containers/registries.conf.d/.
+  virtualisation.containers.registries.settings.unqualified-search-registries = [ "docker.io" ];
   virtualisation.incus.enable = true;
   networking.nftables.enable = true;            # requis par incus
 
