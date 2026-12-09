@@ -131,6 +131,11 @@
     # Sous GNOME, Stylix choisirait la plateforme Qt "gnome", qu'il ne gère pas
     # encore (warning) : on force qtct, la seule qu'il thème.
     targets.qt.platform = lib.mkForce "qtct";
+    # La cible gtksourceview ajoute un style au paquet gtksourceview : son hash change,
+    # donc lui et tout ce qui en dépend (libspelling, papers...) ne viennent plus du
+    # cache et sont recompilés à chaque mise à jour. Seul effet perdu : le thème de la
+    # coloration syntaxique de l'éditeur de texte GNOME.
+    targets.gtksourceview.enable = false;
   };
 
   # --- Son, Bluetooth, impression, firmware ------------------------------------
@@ -163,7 +168,10 @@
     description = "Profil d'énergie selon l'alimentation (secteur/batterie)";
     after = [ "power-profiles-daemon.service" ];
     wants = [ "power-profiles-daemon.service" ];
-    wantedBy = [ "multi-user.target" "post-resume.target" ];
+    # graphical.target et pas multi-user.target : power-profiles-daemon démarre
+    # après multi-user.target ; attacher ce service à multi-user.target crée un
+    # cycle d'ordre (multi-user -> ce service -> ppd -> multi-user) et fait échouer le switch.
+    wantedBy = [ "graphical.target" "post-resume.target" ];
     serviceConfig.Type = "oneshot";
     path = [ pkgs.power-profiles-daemon ];
     script = ''

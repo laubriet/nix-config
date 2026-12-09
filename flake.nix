@@ -18,7 +18,10 @@
     };
 
     # Réglages matériels communautaires (CPU Intel, laptop, SSD...).
-    nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+    nixos-hardware = {
+        url = "github:NixOS/nixos-hardware/master";
+        inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # Partitionnement déclaratif : disko formate le disque d'après hosts/latitude/disko.nix
     # et génère les fileSystems / LUKS / swap correspondants.

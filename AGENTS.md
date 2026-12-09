@@ -119,6 +119,8 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - **Énergie** : power-profiles-daemon + thermald (pas TLP / auto-cpufreq). Service
   `power-profile-auto` (udev + démarrage + réveil) : secteur = `performance` + turbo,
   batterie = `power-saver` + `intel_pstate/no_turbo=1`.
+  Le service est `wantedBy graphical.target` (pas `multi-user.target` : ppd démarre après
+  `multi-user.target`, ce qui créerait un cycle d'ordre et ferait échouer le switch).
 - **Nettoyage Nix** : `programs.nh.clean` (`--keep-since 14d --keep 5`). Ne pas réactiver `nix.gc`
   (conflit avec nh). Abréviations fish : `rebuild` = `nh os switch`, `update` = `nh os switch --update`.
 - **Conteneurs** : Podman (`dockerCompat`, DNS du réseau par défaut) + `podman-compose` à la place
@@ -192,7 +194,9 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
 - **Stylix + GNOME** : la cible `gnome` thème GNOME Shell et GDM (overlay qui patche gnome-shell :
   gnome-shell et gdm sont donc **compilés localement**, c'est normal), plus GTK et les programmes HM.
   Sous GNOME, Stylix choisit la plateforme Qt `gnome`, qu'il ne gère pas (warning) : d'où
-  `stylix.targets.qt.platform = lib.mkForce "qtct"` dans `configuration.nix`. Pas d'image de fond
+  `stylix.targets.qt.platform = lib.mkForce "qtct"` dans `configuration.nix`.
+  `stylix.targets.gtksourceview` est désactivé : il modifie gtksourceview, ce qui fait
+  recompiler localement libspelling, papers... à chaque mise à jour. Pas d'image de fond
   tant que `stylix.image` n'est pas défini.
 - **Les cibles Stylix ne s'appliquent qu'aux modules HM `programs.*`.** Un paquet ajouté dans
   `home.packages` n'est pas thémé (c'est pour ça que btop passe par `programs.btop`).
