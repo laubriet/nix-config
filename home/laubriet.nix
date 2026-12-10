@@ -128,7 +128,6 @@
       ls = "eza --icons";
       ll = "eza -l --icons --git";
       la = "eza -la --icons --git";
-      cat = "bat --paging=never";
     };
   };
 

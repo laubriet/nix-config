@@ -218,6 +218,9 @@ plusieurs options courantes ont été supprimées ou renommées dans 26.11 (voir
   ayant accès à `proj.mapgears.com` (agent SSH chargé). L'URL est en `git+ssh` direct : la réécriture
   git https -> ssh de `home/laubriet.nix` n'existe qu'après un switch. Si les dépendances Go de
   khronos changent, recalculer `vendorHash` dans `pkgs/khronos.nix`.
+- **Ghostty et `tsh ssh`** : `TERM=xterm-ghostty` est inconnu de beaucoup de VM (Backspace écrit
+  un espace). Le wrapper fish `tsh` (`home/mapgears.nix`) envoie `xterm-256color` ; `tshssh` passe
+  par lui (pas de `command tsh`).
 - **Config Ghostty** : validée au build par `ghostty +validate-config` ; une clé invalide fait
   échouer le build HM.
 - **Build complet** : lanzaboote est compilé localement (crates Rust, quelques minutes) ; xwayland

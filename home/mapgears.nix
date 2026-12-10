@@ -82,6 +82,18 @@ in
     ];
   };
 
+  # Ghostty annonce TERM=xterm-ghostty, que beaucoup de VM ne connaissent pas
+  # (pas d'entrée terminfo) : Backspace y écrit un espace, l'affichage casse.
+  # L'intégration ssh de Ghostty corrige ça pour `ssh`, pas pour `tsh ssh` :
+  # on envoie xterm-256color, connu partout.
+  programs.fish.functions.tsh = ''
+    if test "$TERM" = xterm-ghostty
+      TERM=xterm-256color command tsh $argv
+    else
+      command tsh $argv
+    end
+  '';
+
   # `tshssh` : choisir un serveur Teleport avec fzf, puis s'y connecter.
   programs.fish.functions.tshssh = ''
     set -l nodes (command tsh --proxy=tsh1.mapgears.com ls --format=names)
@@ -91,7 +103,7 @@ in
       set -l host (printf '%s\n' $nodes | ${pkgs.fzf}/bin/fzf)
 
       if test -n "$host"
-        command tsh --proxy=tsh1.mapgears.com ssh "$host"
+        tsh --proxy=tsh1.mapgears.com ssh "$host"   # passe par le wrapper ci-dessus (TERM)
       end
     end
   '';
